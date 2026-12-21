@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <!-- 태블릿·휴대폰에서 화면 크기에 맞게 보이도록 하는 설정 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>단소로 집 짓기</title>
+  <!-- 귀여운 글꼴(주아체). 인터넷이 안 되면 기본 글꼴로 보여요 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+  <!-- ===== 꾸미기(CSS): 색, 배치, 애니메이션 ===== -->
+  <style>
+/* =========================================================
+   색깔 모음 — 여기 값만 바꿔도 전체 색이 바뀌어요
+   ========================================================= */
+:root {
+  --bg: #fff4f8;          /* 페이지 배경 (연분홍) */
+  --panel: #ffffff;       /* 왼쪽 패널 */
+  --text: #5a4a42;        /* 글자 (부드러운 갈색) */
+  --pink: #ff8fab;
+  --mint: #7fd8b5;
+  --yellow: #ffd36e;
+  --sky-top: #bfe7ff;
+  --sky-bottom: #eefaff;
+}
+
+/* =========================================================
+   기본 설정
+   ========================================================= */
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Jua", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  /* 태블릿에서 글자를 길게 눌러 선택되거나 확대되는 것 막기 */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[hidden] { display: none !important; }
+
+/* =========================================================
+   전체 배치: 가로 화면 = 왼쪽|오른쪽
+   ========================================================= */
+.app {
+  display: flex;
+  gap: 16px;
+  padding: 16px;
+  height: 100vh;
+  height: 100dvh;   /* 태블릿 주소창을 뺀 실제 화면 높이 (지원하는 브라우저만) */
+}
+
+.panel {
+  flex: 0 0 36%;
+  background: var(--panel);
+  border-radius: 28px;
+  box-shadow: 0 8px 0 #ffd6e2;
+  padding: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  overflow: auto;
+}
+
+.view {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.scene {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  background: linear-gradient(var(--sky-top), var(--sky-bottom));
+  box-shadow: 0 8px 0 #c7e9d0;
+}
+
+.scene svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* =========================================================
+   세로 화면(태블릿 세로)이나 좁은 화면 = 위/아래 배치
+   ========================================================= */
+@media (orientation: portrait), (max-width: 700px) {
+  .app {
+    flex-direction: column;
+    padding: 12px;
+    gap: 12px;
+  }
+  .panel {
+    flex: 0 0 auto;
+    padding: 18px;
+  }
+  .scene {
+    flex: 1 1 0;          /* 위 패널을 뺀 나머지 공간을 모두 차지 */
+    min-height: 280px;    /* 화면이 아주 작아도 이 정도는 보이게 (넘치면 스크롤) */
+  }
+}
+
+/* =========================================================
+   글자와 버튼
+   ========================================================= */
+h1 {
+  font-size: clamp(28px, 4.5vmin, 44px);
+  margin: 0 0 12px;
+  font-weight: normal;
+}
+
+.desc {
+  font-size: clamp(17px, 2.6vmin, 22px);
+  line-height: 1.6;
+  margin: 0 0 20px;
+}
+
+.big-button {
+  font-family: inherit;
+  font-size: clamp(22px, 3.5vmin, 30px);
+  color: #fff;
+  background: var(--pink);
+  border: none;
+  border-radius: 999px;
+  padding: 14px 40px;
+  box-shadow: 0 6px 0 #e86d8e;
+  cursor: pointer;
+  touch-action: manipulation;   /* 두 번 탭 확대 방지 */
+  transition: transform 0.1s;
+}
+.big-button:active { transform: translateY(4px); box-shadow: 0 2px 0 #e86d8e; }
+.big-button:disabled { background: #ccc; box-shadow: 0 6px 0 #aaa; }
+
+.error { color: #e0566f; min-height: 1em; margin: 14px 0 0; font-size: 16px; }
+
+.small-link {
+  margin-top: 14px;
+  font-size: 14px;
+  color: #a08d84;
+}
+
+/* 스테이지 표시 (예: 2 / 5) */
+.stage-label {
+  background: #fff0c9;
+  border-radius: 999px;
+  padding: 6px 20px;
+  font-size: clamp(18px, 2.8vmin, 24px);
+}
+
+.target-caption {
+  margin-top: 12px;
+  font-size: clamp(16px, 2.4vmin, 20px);
+  color: #a08d84;
+}
+
+/* 지금 불어야 할 음 — 아주 크게 */
+.target-note {
+  font-size: clamp(90px, 22vmin, 220px);
+  line-height: 1;
+  color: var(--pink);
+  text-shadow: 0 6px 0 #ffe0e8;
+}
+.target-note.pop { animation: pop 0.6s cubic-bezier(.3, 1.6, .5, 1); }
+
+.target-hanja {
+  font-size: clamp(18px, 3vmin, 26px);
+  color: #c0aaa0;
+  margin-bottom: 12px;
+}
+
+/* 게이지 바 */
+.gauge {
+  width: 90%;
+  max-width: 340px;
+  height: 26px;
+  background: #ffeef3;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 3px solid #ffd6e2;
+}
+.gauge-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffd36e, #7fd8b5);
+}
+.gauge-fill.full { background: #7fd8b5; }
+
+/* 안내 문구 (좋아요! / 다시 불어 보세요) */
+.feedback {
+  margin-top: 14px;
+  font-size: clamp(20px, 3.2vmin, 28px);
+  min-height: 1.3em;
+}
+.feedback.good  { color: #3fb489; }
+.feedback.wrong { color: #e0566f; }
+
+/* 지금 내고 있는 음과 주파수 (작게) */
+.now-playing {
+  margin-top: 12px;
+  font-size: 15px;
+  color: #a08d84;
+  font-family: "Jua", Consolas, monospace;
+}
+
+/* 클리어 글자 */
+.clear-title {
+  font-size: clamp(64px, 14vmin, 130px);
+  color: var(--pink);
+  text-shadow: 0 6px 0 #ffe0e8;
+  animation: wiggle 1.2s ease-in-out infinite;
+}
+
+/* =========================================================
+   게임 장면 애니메이션
+   ========================================================= */
+
+/* 구름이 천천히 왔다 갔다 */
+.cloud { animation: drift 8s ease-in-out infinite alternate; }
+.cloud-b { animation-duration: 11s; }
+@keyframes drift { to { transform: translateX(25px); } }
+
+/* 집 부분·캐릭터 소품: 처음엔 숨김 → .show 가 붙으면 '통!' 튀어나옴 */
+.part {
+  opacity: 0;
+  transform-box: fill-box;        /* SVG 조각 자기 크기 기준으로 */
+  transform-origin: 50% 100%;     /* 아래쪽 가운데를 중심으로 커짐 */
+}
+.part.show {
+  animation: pop 0.7s cubic-bezier(.3, 1.6, .5, 1) both;
+}
+@keyframes pop {
+  0%   { opacity: 1; transform: scale(0); }
+  60%  { transform: scale(1.18); }
+  80%  { transform: scale(0.95); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* 굴뚝 연기: 위로 올라가며 커지고 사라짐 */
+.smoke {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: smoke 2.4s ease-out infinite;
+}
+.smoke-2 { animation-delay: 0.8s; }
+.smoke-3 { animation-delay: 1.6s; }
+@keyframes smoke {
+  0%   { transform: translate(0, 0) scale(0.6); opacity: 0.9; }
+  100% { transform: translate(12px, -55px) scale(1.8); opacity: 0; }
+}
+
+/* 토끼: 평소엔 숨 쉬듯 살짝 움직임 */
+.hero-body {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: breathe 2.2s ease-in-out infinite;
+}
+@keyframes breathe {
+  50% { transform: scale(1.02, 0.97); }
+}
+
+/* 틀렸을 때: 갸우뚱 */
+.hero-body.tilt { animation: tilt 1s ease-in-out; }
+@keyframes tilt {
+  0%, 100% { transform: rotate(0); }
+  25%, 60% { transform: rotate(-14deg); }
+  80%      { transform: rotate(4deg); }
+}
+
+/* 통과했을 때: 한 번 폴짝 */
+.hero-body.hop { animation: hop 0.7s ease-out; }
+@keyframes hop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  20%      { transform: translateY(0) scale(1.08, 0.9); }
+  50%      { transform: translateY(-30px) scale(0.95, 1.06); }
+}
+
+/* 클리어: 계속 점프하며 기뻐함 */
+.hero-body.jump { animation: jump 0.8s ease-in-out infinite; }
+@keyframes jump {
+  0%, 100% { transform: translateY(0) scale(1.06, 0.92) rotate(0); }
+  40%      { transform: translateY(-45px) scale(0.96, 1.05) rotate(-6deg); }
+  60%      { transform: translateY(-45px) scale(0.96, 1.05) rotate(6deg); }
+}
+
+/* 물음표 */
+.question-mark {
+  font-family: "Jua", sans-serif;
+  font-size: 34px;
+  fill: #ff8fab;
+  opacity: 0;
+}
+.question-mark.show { animation: question 1.2s ease-out; }
+@keyframes question {
+  0%   { opacity: 0; transform: translateY(8px); }
+  20%, 80% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; }
+}
+
+/* "성공!" 말풍선 */
+.success-bubble {
+  position: absolute;
+  top: 8%;
+  left: 50%;
+  transform: translateX(-50%) scale(0);
+  background: #fff;
+  color: var(--pink);
+  font-size: clamp(32px, 7vmin, 64px);
+  padding: 8px 32px;
+  border-radius: 999px;
+  border: 4px solid #ffd6e2;
+  box-shadow: 0 6px 0 #ffd6e2;
+  pointer-events: none;
+  z-index: 5;
+}
+.success-bubble.show { animation: bubble 1.5s ease-out both; }
+@keyframes bubble {
+  0%   { transform: translateX(-50%) scale(0); }
+  15%  { transform: translateX(-50%) scale(1.2); }
+  25%, 80% { transform: translateX(-50%) scale(1); opacity: 1; }
+  100% { transform: translateX(-50%) scale(1) translateY(-20px); opacity: 0; }
+}
+
+/* 반짝이는 별 (아래 JavaScript가 만들었다가 지움) */
+.sparkle {
+  position: absolute;
+  color: #ffd93b;
+  text-shadow: 0 0 6px #fff;
+  pointer-events: none;
+  z-index: 4;
+  animation: sparkle 0.9s ease-out forwards;
+}
+@keyframes sparkle {
+  0%   { transform: translate(-50%, -50%) scale(0) rotate(0); opacity: 1; }
+  40%  { opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.2) rotate(180deg); opacity: 0; }
+}
+
+/* 색종이 (클리어할 때) */
+.confetti {
+  position: absolute;
+  top: -20px;
+  width: 10px;
+  height: 14px;
+  border-radius: 3px;
+  pointer-events: none;
+  z-index: 3;
+  animation: fall linear infinite;
+}
+@keyframes fall {
+  0%   { transform: translateY(0) rotate(0); }
+  100% { transform: translateY(110vh) rotate(720deg); }
+}
+
+/* 흔들흔들 */
+@keyframes wiggle {
+  0%, 100% { transform: rotate(-4deg); }
+  50%      { transform: rotate(4deg); }
+}
+
+/* 움직임을 줄이도록 설정한 기기에서는 애니메이션을 최소화 */
+@media (prefers-reduced-motion: reduce) {
+  .cloud, .hero-body, .clear-title { animation: none; }
+}
+  </style>
+</head>
+<body>
+  <div class="app">
+
+    <!-- ================= 왼쪽(세로 화면에서는 위쪽): 정보 패널 ================= -->
+    <section class="panel">
+
+      <!-- (1) 시작 화면 -->
+      <div id="startView" class="view">
+        <h1>단소로 집 짓기 🏠</h1>
+        <p class="desc">토끼가 집을 지을 수 있게 도와주세요!<br>
+          화면에 나온 음을 <b>1초 동안 길게</b> 불면<br>집이 한 칸씩 지어져요.</p>
+        <button id="startButton" class="big-button">시작하기 🎵</button>
+        <p id="errorMessage" class="error"></p>
+      </div>
+
+      <!-- (2) 게임 중 화면 -->
+      <div id="playView" class="view" hidden>
+        <div id="stageLabel" class="stage-label">스테이지 1 / 5</div>
+        <div class="target-caption">이 음을 불어 보세요</div>
+        <div id="targetNote" class="target-note">중</div>
+        <div id="targetHanja" class="target-hanja">仲</div>
+
+        <!-- 맞는 음을 유지하면 채워지는 게이지 -->
+        <div class="gauge"><div id="gaugeFill" class="gauge-fill"></div></div>
+
+        <div id="feedback" class="feedback">음을 길게 불어 보세요</div>
+
+        <!-- 지금 내고 있는 음과 주파수 (작게) -->
+        <div id="nowPlaying" class="now-playing">지금 소리: - · 0 Hz</div>
+      </div>
+
+      <!-- (3) 클리어 화면 -->
+      <div id="clearView" class="view" hidden>
+        <div class="clear-title">클리어!</div>
+        <p class="desc">집이 완성됐어요! 🎉<br>단소 실력 최고예요!</p>
+        <button id="restartButton" class="big-button">다시하기 🔄</button>
+      </div>
+    </section>
+
+    <!-- ================= 오른쪽(세로 화면에서는 아래쪽): 게임 장면 ================= -->
+    <section id="scene" class="scene">
+      <!-- "성공!" 말풍선 -->
+      <div id="successBubble" class="success-bubble">성공!</div>
+
+      <!-- 그림은 모두 SVG로 직접 그렸어요. viewBox는 그림판 크기(가로 400, 세로 360) -->
+      <svg viewBox="0 0 400 360" preserveAspectRatio="xMidYMax meet" aria-label="집 짓기 장면">
+        <defs>
+          <!-- 꽃 모양을 한 번 정의해 두고 여러 번 재사용해요 (색은 color로 바꿈) -->
+          <symbol id="flower" viewBox="-12 -12 24 40" width="24" height="40" overflow="visible">
+            <line x1="0" y1="0" x2="0" y2="26" stroke="#7cc47f" stroke-width="3" stroke-linecap="round"/>
+            <ellipse cx="5" cy="18" rx="5" ry="3" fill="#9ad98f"/>
+            <circle cx="0" cy="-7" r="5" fill="currentColor"/>
+            <circle cx="7" cy="-2" r="5" fill="currentColor"/>
+            <circle cx="4" cy="6" r="5" fill="currentColor"/>
+            <circle cx="-4" cy="6" r="5" fill="currentColor"/>
+            <circle cx="-7" cy="-2" r="5" fill="currentColor"/>
+            <circle cx="0" cy="0" r="4" fill="#ffe58a"/>
+          </symbol>
+        </defs>
+
+        <!-- 배경: 해와 구름 -->
+        <circle cx="352" cy="48" r="26" fill="#ffe27a"/>
+        <circle cx="352" cy="48" r="34" fill="#ffe27a" opacity="0.3"/>
+        <g class="cloud cloud-a" fill="#ffffff">
+          <ellipse cx="70" cy="55" rx="30" ry="16"/>
+          <ellipse cx="95" cy="48" rx="24" ry="18"/>
+          <ellipse cx="115" cy="58" rx="22" ry="13"/>
+        </g>
+        <g class="cloud cloud-b" fill="#ffffff">
+          <ellipse cx="230" cy="35" rx="22" ry="11"/>
+          <ellipse cx="250" cy="30" rx="18" ry="13"/>
+          <ellipse cx="266" cy="37" rx="16" ry="9"/>
+        </g>
+
+        <!-- 땅 -->
+        <rect x="-2000" y="290" width="4400" height="400" fill="#bfe8ad"/>
+        <rect x="-2000" y="288" width="4400" height="10" rx="5" fill="#cdeebd"/>
+        <!-- 집을 지을 빈 땅 -->
+        <ellipse cx="275" cy="293" rx="110" ry="11" fill="#ecd9bb"/>
+
+        <!-- ===== 집 (data-stage = 몇 번째 스테이지를 통과하면 나타나는지) ===== -->
+
+        <!-- 5단계: 굴뚝과 연기 (지붕 뒤에 있어야 해서 먼저 그려요) -->
+        <g class="part" data-stage="5">
+          <rect x="325" y="120" width="22" height="45" rx="4" fill="#d9a98a" stroke="#8a6a5a" stroke-width="2.5"/>
+          <rect x="321" y="114" width="30" height="10" rx="4" fill="#c99478" stroke="#8a6a5a" stroke-width="2.5"/>
+          <circle class="smoke smoke-1" cx="336" cy="102" r="7" fill="#ffffff"/>
+          <circle class="smoke smoke-2" cx="336" cy="102" r="7" fill="#ffffff"/>
+          <circle class="smoke smoke-3" cx="336" cy="102" r="7" fill="#ffffff"/>
+        </g>
+
+        <!-- 1단계: 바닥 -->
+        <g class="part" data-stage="1">
+          <rect x="178" y="276" width="194" height="20" rx="10" fill="#e3b98c" stroke="#8a6a5a" stroke-width="2.5"/>
+          <line x1="215" y1="281" x2="215" y2="291" stroke="#c89b6e" stroke-width="3" stroke-linecap="round"/>
+          <line x1="275" y1="281" x2="275" y2="291" stroke="#c89b6e" stroke-width="3" stroke-linecap="round"/>
+          <line x1="335" y1="281" x2="335" y2="291" stroke="#c89b6e" stroke-width="3" stroke-linecap="round"/>
+        </g>
+
+        <!-- 2단계: 벽 -->
+        <g class="part" data-stage="2">
+          <rect x="194" y="176" width="162" height="104" rx="10" fill="#ffe7a8" stroke="#8a6a5a" stroke-width="2.5"/>
+        </g>
+
+        <!-- 3단계: 지붕 -->
+        <g class="part" data-stage="3">
+          <polygon points="180,186 275,112 370,186" fill="#ffa5b4" stroke="#8a6a5a" stroke-width="2.5" stroke-linejoin="round"/>
+          <polygon points="180,186 275,112 370,186" fill="none" stroke="#ff8fa3" stroke-width="12" stroke-linejoin="round" opacity="0.5"/>
+          <circle cx="275" cy="155" r="11" fill="#fff4f6" stroke="#8a6a5a" stroke-width="2.5"/>
+        </g>
+
+        <!-- 4단계: 문과 창문 -->
+        <g class="part" data-stage="4">
+          <!-- 문 -->
+          <rect x="255" y="222" width="42" height="58" rx="18" fill="#c3a6e8" stroke="#8a6a5a" stroke-width="2.5"/>
+          <circle cx="287" cy="254" r="3.5" fill="#ffe27a" stroke="#8a6a5a" stroke-width="1.5"/>
+          <!-- 왼쪽 창문 -->
+          <rect x="208" y="198" width="34" height="32" rx="8" fill="#b9e6ff" stroke="#8a6a5a" stroke-width="2.5"/>
+          <line x1="225" y1="198" x2="225" y2="230" stroke="#8a6a5a" stroke-width="2"/>
+          <line x1="208" y1="214" x2="242" y2="214" stroke="#8a6a5a" stroke-width="2"/>
+          <!-- 오른쪽 창문 -->
+          <rect x="310" y="198" width="34" height="32" rx="8" fill="#b9e6ff" stroke="#8a6a5a" stroke-width="2.5"/>
+          <line x1="327" y1="198" x2="327" y2="230" stroke="#8a6a5a" stroke-width="2"/>
+          <line x1="310" y1="214" x2="344" y2="214" stroke="#8a6a5a" stroke-width="2"/>
+        </g>
+
+        <!-- 5단계: 꽃 -->
+        <g class="part" data-stage="5">
+          <use href="#flower" x="176" y="262" style="color:#ff9fb8"/>
+          <use href="#flower" x="198" y="266" style="color:#ffd36e"/>
+          <use href="#flower" x="352" y="266" style="color:#c3a6e8"/>
+          <use href="#flower" x="374" y="262" style="color:#8fd3ff"/>
+          <use href="#flower" x="152" y="270" style="color:#ffb38a"/>
+        </g>
+
+        <!-- ===== 토끼 캐릭터 ===== -->
+        <!-- 바깥 g는 위치, 안쪽 g(heroBody)는 움직임(갸우뚱·점프)을 담당해요 -->
+        <g transform="translate(45,138)">
+          <g id="heroBody" class="hero-body">
+            <!-- 귀 -->
+            <g transform="rotate(-10 32 40)">
+              <ellipse cx="32" cy="22" rx="10" ry="24" fill="#ffffff" stroke="#6b5a50" stroke-width="2.5"/>
+              <ellipse cx="32" cy="25" rx="5" ry="15" fill="#ffc8d6"/>
+            </g>
+            <g transform="rotate(10 58 40)">
+              <ellipse cx="58" cy="22" rx="10" ry="24" fill="#ffffff" stroke="#6b5a50" stroke-width="2.5"/>
+              <ellipse cx="58" cy="25" rx="5" ry="15" fill="#ffc8d6"/>
+            </g>
+            <!-- 몸 -->
+            <ellipse cx="45" cy="118" rx="30" ry="27" fill="#ffffff" stroke="#6b5a50" stroke-width="2.5"/>
+
+            <!-- 3단계 보상: 작업복(멜빵바지) -->
+            <g class="part" data-stage="3">
+              <line x1="29" y1="114" x2="31" y2="96" stroke="#8fd0f0" stroke-width="5" stroke-linecap="round"/>
+              <line x1="61" y1="114" x2="59" y2="96" stroke="#8fd0f0" stroke-width="5" stroke-linecap="round"/>
+              <rect x="19" y="110" width="52" height="33" rx="15" fill="#a7dcf5" stroke="#6b5a50" stroke-width="2.5"/>
+              <rect x="36" y="117" width="18" height="12" rx="4" fill="#8fd0f0" stroke="#6b5a50" stroke-width="1.5"/>
+            </g>
+
+            <!-- 발 -->
+            <ellipse cx="30" cy="145" rx="12" ry="7" fill="#ffffff" stroke="#6b5a50" stroke-width="2.5"/>
+            <ellipse cx="60" cy="145" rx="12" ry="7" fill="#ffffff" stroke="#6b5a50" stroke-width="2.5"/>
+            <!-- 왼손 -->
+            <circle cx="17" cy="112" r="7" fill="#ffffff" stroke="#6b5a50" stroke-width="2.5"/>
+
+            <!-- 4단계 보상: 스카프 -->
+            <g class="part" data-stage="4">
+              <rect x="54" y="94" width="10" height="22" rx="4" fill="#ff9fb8" stroke="#6b5a50" stroke-width="2" transform="rotate(15 59 94)"/>
+              <rect x="20" y="87" width="50" height="11" rx="5.5" fill="#ff9fb8" stroke="#6b5a50" stroke-width="2.5"/>
+            </g>
+
+            <!-- 머리와 얼굴 -->
+            <circle cx="45" cy="62" r="32" fill="#ffffff" stroke="#6b5a50" stroke-width="2.5"/>
+            <ellipse cx="27" cy="71" rx="6" ry="4" fill="#ffb3c6" opacity="0.8"/>
+            <ellipse cx="63" cy="71" rx="6" ry="4" fill="#ffb3c6" opacity="0.8"/>
+            <circle cx="34" cy="60" r="4" fill="#4a3b35"/>
+            <circle cx="35.5" cy="58.5" r="1.3" fill="#ffffff"/>
+            <circle cx="56" cy="60" r="4" fill="#4a3b35"/>
+            <circle cx="57.5" cy="58.5" r="1.3" fill="#ffffff"/>
+            <ellipse cx="45" cy="67" rx="2.8" ry="2" fill="#ff8fa3"/>
+            <path d="M40,70 Q45,75 50,70" fill="none" stroke="#6b5a50" stroke-width="2" stroke-linecap="round"/>
+
+            <!-- 1단계 보상: 안전모 (5단계에서 왕관으로 바뀌며 사라짐: data-hide="5") -->
+            <g class="part" data-stage="1" data-hide="5">
+              <path d="M18,44 A27,25 0 0 1 72,44 Z" fill="#ffd36e" stroke="#6b5a50" stroke-width="2.5" stroke-linejoin="round"/>
+              <rect x="12" y="41" width="66" height="8" rx="4" fill="#ffc23d" stroke="#6b5a50" stroke-width="2.5"/>
+              <line x1="45" y1="21" x2="45" y2="40" stroke="#ffc23d" stroke-width="4" stroke-linecap="round"/>
+            </g>
+
+            <!-- 5단계 보상: 왕관 -->
+            <g class="part" data-stage="5">
+              <polygon points="21,40 25,15 35,29 45,9 55,29 65,15 69,40" fill="#ffd93b" stroke="#c99a00" stroke-width="2.5" stroke-linejoin="round"/>
+              <circle cx="45" cy="30" r="3.5" fill="#ff8fa3"/>
+              <circle cx="31" cy="34" r="2.5" fill="#8fd3ff"/>
+              <circle cx="59" cy="34" r="2.5" fill="#8fd3ff"/>
+            </g>
+
+            <!-- 2단계 보상: 망치 (오른손에 쥐어요) -->
+            <g class="part" data-stage="2">
+              <rect x="70" y="84" width="6" height="36" rx="3" fill="#d4a373" stroke="#6b5a50" stroke-width="2"/>
+              <rect x="59" y="77" width="28" height="13" rx="5" fill="#b8c4d0" stroke="#6b5a50" stroke-width="2.5"/>
+            </g>
+            <!-- 오른손 (망치 손잡이 위에 그려서 쥐고 있는 것처럼 보여요) -->
+            <circle cx="73" cy="112" r="7" fill="#ffffff" stroke="#6b5a50" stroke-width="2.5"/>
+
+            <!-- 틀렸을 때 머리 위에 뜨는 물음표 -->
+            <text id="questionMark" class="question-mark" x="80" y="22">?</text>
+          </g>
+        </g>
+      </svg>
+    </section>
+  </div>
+
+  <!-- ===== 동작(JavaScript): 맨 위에서 기준 주파수·허용 범위·음 순서를 고칠 수 있어요 ===== -->
+  <script>
+// =====================================================================
+//  ★★★ 여기만 고치면 돼요! ★★★
+// =====================================================================
+
+// [1] 단소 음의 기준 주파수(hz)와 허용 범위(range)
+//   - hz    : 그 음의 높이 (단위 Hz). 악기마다 조금씩 달라요.
+//   - range : 기준에서 위아래로 이만큼(Hz) 벗어나도 맞은 걸로 쳐요.
+//             너무 안 맞으면 키우고(예: 35), 너무 쉽게 맞으면 줄이세요(예: 15).
+//             단, 옆 음과 겹치지 않게 조심! (중 831 + 40 = 871, 임 932 - 40 = 892 → 안 겹침)
+//   - hanja : 화면에 작게 나오는 한자 (율명)
+//
+//   기준값 맞추는 법: 게임 화면 아래의
+//   작은 Hz 숫자를 보면서 각 음을 길게 불어 보고, 그 숫자를 hz에 적어요.
+const NOTES = {
+  "중": { hz: 831,  range: 30, hanja: "仲" },
+  "임": { hz: 932,  range: 30, hanja: "林" },
+  "무": { hz: 1047, range: 35, hanja: "無" },
+  "황": { hz: 1245, range: 40, hanja: "潢" },
+  "태": { hz: 1397, range: 45, hanja: "汰" },
+};
+
+// [2] 스테이지 순서 — 순서를 바꾸거나, 음을 더 넣어도 돼요.
+//     (집은 5단계라서, 6번째부터는 집 대신 별만 반짝여요)
+const STAGE_ORDER = ["중", "임", "무", "황", "태"];
+
+// [3] 맞는 음을 몇 초 동안 유지해야 통과할지
+const HOLD_SECONDS = 1.0;
+
+// [4] 틀린 음을 몇 초 동안 내면 "다시 불어 보세요"를 보여줄지
+const WRONG_SECONDS = 0.5;
+
+// [5] 이보다 작은 소리는 무시해요. 교실이 시끄러우면 키우세요. (예: 0.02)
+const MIN_VOLUME = 0.01;
+
+// =====================================================================
+//  아래부터는 동작 코드예요. 처음엔 안 고쳐도 돼요.
+// =====================================================================
+
+// ----- 화면 요소 찾아 두기 -----
+const $ = (id) => document.getElementById(id);
+const startView = $("startView");
+const playView = $("playView");
+const clearView = $("clearView");
+const startButton = $("startButton");
+const restartButton = $("restartButton");
+const errorMessage = $("errorMessage");
+const stageLabel = $("stageLabel");
+const targetNoteEl = $("targetNote");
+const targetHanjaEl = $("targetHanja");
+const gaugeFill = $("gaugeFill");
+const feedbackEl = $("feedback");
+const nowPlayingEl = $("nowPlaying");
+const scene = $("scene");
+const heroBody = $("heroBody");
+const questionMark = $("questionMark");
+const successBubble = $("successBubble");
+
+// ----- 게임 상태를 기억하는 변수들 -----
+let audioContext = null;  // 브라우저의 소리 처리 기능
+let analyser = null;      // 마이크 소리를 숫자로 바꿔 주는 장치
+let buffer = null;        // 소리 숫자를 담는 그릇
+let loopStarted = false;  // 반복 실행이 이미 시작됐는지
+
+let stage = 0;            // 지금 스테이지 번호 (0부터 시작 → 화면엔 1로 표시)
+let mode = "ready";       // "ready"(시작 전) / "playing"(게임 중) / "success"(성공 연출 중) / "clear"(끝)
+let holdTime = 0;         // 맞는 음을 유지한 시간(초)
+let missTime = 0;         // 맞는 음이 끊긴 시간(초)
+let wrongTime = 0;        // 틀린 음을 낸 시간(초)
+let wrongShown = false;   // "다시 불어 보세요"를 이미 보여줬는지
+let lastTime = 0;         // 지난번 화면 갱신 시각
+let recentFreqs = [];     // 최근 주파수 몇 개 (흔들림을 줄이려고)
+
+// =====================================================================
+//  시작 버튼
+// =====================================================================
+startButton.addEventListener("click", startGame);
+restartButton.addEventListener("click", () => {
+  resetGame();
+  showView(playView);
+});
+
+async function startGame() {
+  errorMessage.textContent = "";
+
+  // https 주소가 아니면 브라우저가 마이크를 막아요
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    errorMessage.textContent = "이 주소에서는 마이크를 쓸 수 없어요. https:// 로 시작하는 주소로 접속해 주세요.";
+    return;
+  }
+
+  startButton.disabled = true;
+  try {
+    // 아이패드 사파리는 '버튼을 누른 그 순간'에 소리 기능을 만들어야 해서 맨 먼저 만들어요
+    if (!audioContext) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      audioContext = new AudioCtx();
+    }
+
+    // 마이크 사용 허락 받기 (잡음 제거 등 자동 기능은 음 높이를 망쳐서 꺼요)
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    });
+    await audioContext.resume();
+
+    // 마이크 → 분석 장치 연결
+    const source = audioContext.createMediaStreamSource(stream);
+    analyser = audioContext.createAnalyser();
+    analyser.fftSize = 2048;
+    source.connect(analyser);
+    buffer = new Float32Array(analyser.fftSize);
+  } catch (error) {
+    startButton.disabled = false;
+    errorMessage.textContent = "마이크를 켤 수 없어요. 마이크 사용을 '허용'했는지 확인해 주세요. (" + error.name + ")";
+    return;
+  }
+
+  resetGame();
+  showView(playView);
+
+  // 화면이 그려질 때마다 update 실행 (1초에 약 60번)
+  if (!loopStarted) {
+    loopStarted = true;
+    requestAnimationFrame(update);
+  }
+}
+
+// =====================================================================
+//  게임 초기화 (처음 시작 / 다시하기)
+// =====================================================================
+function resetGame() {
+  stage = 0;
+  mode = "playing";
+  holdTime = 0;
+  missTime = 0;
+  wrongTime = 0;
+  wrongShown = false;
+  recentFreqs = [];
+
+  // 지어 놓은 집과 소품을 모두 숨겨요
+  document.querySelectorAll(".part.show").forEach((el) => el.classList.remove("show"));
+  // 색종이 치우기
+  document.querySelectorAll(".confetti").forEach((el) => el.remove());
+  setHeroAnimation(null);
+
+  showStage();
+}
+
+// 지금 스테이지의 음을 화면에 보여줘요
+function showStage() {
+  const noteName = STAGE_ORDER[stage];
+  stageLabel.textContent = "스테이지 " + (stage + 1) + " / " + STAGE_ORDER.length;
+  targetNoteEl.textContent = noteName;
+  targetHanjaEl.textContent = NOTES[noteName] ? NOTES[noteName].hanja : "";
+  restartAnimation(targetNoteEl, "pop");
+  setFeedback("음을 길게 불어 보세요", "");
+  setGauge(0);
+}
+
+// 왼쪽 패널에서 화면 하나만 보이게 해요
+function showView(view) {
+  [startView, playView, clearView].forEach((v) => (v.hidden = v !== view));
+}
+
+// =====================================================================
+//  매 순간 실행되는 부분
+// =====================================================================
+function update(now) {
+  // 지난번 이후 흐른 시간(초). 너무 크면(탭을 잠깐 껐다 온 경우 등) 잘라요.
+  const dt = Math.min((now - lastTime) / 1000, 0.1) || 0;
+  lastTime = now;
+
+  // 1. 마이크 소리에서 주파수를 구해요
+  analyser.getFloatTimeDomainData(buffer);
+  const freq = smoothFrequency(detectPitch(buffer, audioContext.sampleRate));
+  const noteName = findNote(freq);  // 어떤 음인지 (모르면 null)
+
+  // 2. 지금 소리를 작게 표시
+  if (freq === -1) {
+    nowPlayingEl.textContent = "지금 소리: - · 0 Hz";
+  } else {
+    nowPlayingEl.textContent = "지금 소리: " + (noteName || "?") + " · " + freq.toFixed(1) + " Hz";
+  }
+
+  // 3. 게임 판정 (게임 중일 때만)
+  if (mode === "playing") {
+    judge(freq, noteName, dt);
+  }
+
+  requestAnimationFrame(update);
+}
+
+// 맞았는지 틀렸는지 판단해요
+function judge(freq, noteName, dt) {
+  const target = STAGE_ORDER[stage];
+
+  if (noteName === target) {
+    // ---- 맞는 음! 게이지를 채워요 ----
+    holdTime += dt;
+    missTime = 0;
+    wrongTime = 0;
+    wrongShown = false;
+    setFeedback("좋아요! 그대로 쭉~ 🎶", "good");
+
+    if (holdTime >= HOLD_SECONDS) {
+      passStage();
+      return;
+    }
+  } else {
+    // ---- 맞는 음이 아님 ----
+    // 아주 잠깐(0.25초) 끊기는 건 봐줘요. 더 길게 끊기면 게이지가 처음으로.
+    missTime += dt;
+    if (missTime > 0.25) holdTime = 0;
+
+    if (freq === -1) {
+      // 조용할 때
+      wrongTime = 0;
+      if (missTime > 1) wrongShown = false;  // 1초 넘게 쉬면 새로 시작
+      if (!wrongShown && holdTime === 0) setFeedback("음을 길게 불어 보세요", "");
+    } else {
+      // 다른 음을 내고 있을 때
+      wrongTime += dt;
+      if (wrongTime > WRONG_SECONDS && !wrongShown) {
+        wrongShown = true;
+        showWrong();
+      }
+    }
+  }
+
+  setGauge(holdTime / HOLD_SECONDS);
+}
+
+// 틀렸을 때: 안내 + 토끼 갸우뚱 + 물음표
+function showWrong() {
+  setFeedback("다시 불어 보세요 🤔", "wrong");
+  setHeroAnimation("tilt");
+  restartAnimation(questionMark, "show");
+}
+
+// 스테이지 통과!
+function passStage() {
+  mode = "success";
+  holdTime = 0;
+  setGauge(1);
+  setFeedback("성공! 🎉", "good");
+  restartAnimation(successBubble, "show");
+  setHeroAnimation("hop");
+
+  // 집 한 단계 + 캐릭터 소품 등장
+  buildHouse(stage + 1);
+
+  // 1.5초 뒤 다음 스테이지로
+  setTimeout(() => {
+    stage++;
+    if (stage >= STAGE_ORDER.length) {
+      gameClear();
+    } else {
+      mode = "playing";
+      missTime = 0;
+      wrongTime = 0;
+      wrongShown = false;
+      setHeroAnimation(null);
+      showStage();
+    }
+  }, 1500);
+}
+
+// 모두 통과!
+function gameClear() {
+  mode = "clear";
+  // 스테이지가 5개보다 적게 설정됐어도 집은 끝까지 완성해 줘요
+  for (let n = 1; n <= 5; n++) buildHouse(n, true);
+  setHeroAnimation("jump");
+  makeConfetti();
+  showView(clearView);
+}
+
+// =====================================================================
+//  그림 효과
+// =====================================================================
+
+// n번째 단계의 집 부분과 소품을 '통!' 하고 보여줘요
+function buildHouse(n, quiet) {
+  // 이번 단계에서 사라질 소품 (예: 안전모 → 왕관으로 바뀜)
+  document.querySelectorAll('[data-hide="' + n + '"]').forEach((el) => el.classList.remove("show"));
+
+  const parts = document.querySelectorAll('.part[data-stage="' + n + '"]');
+  parts.forEach((el) => {
+    if (el.classList.contains("show")) return;  // 이미 나와 있으면 그대로
+    el.classList.add("show");
+    if (!quiet) sparkleAt(el);
+  });
+
+  // 6번째 이후 스테이지처럼 새로 지을 게 없으면 토끼 주변에 별만 반짝
+  if (parts.length === 0 && !quiet) sparkleAt(heroBody);
+}
+
+// 어떤 그림 조각 주변에 반짝이 별을 뿌려요
+function sparkleAt(el) {
+  const sceneBox = scene.getBoundingClientRect();
+  const box = el.getBoundingClientRect();
+  const cx = box.left + box.width / 2 - sceneBox.left;
+  const cy = box.top + box.height / 2 - sceneBox.top;
+  const stars = ["★", "✦", "★", "✧"];
+
+  for (let i = 0; i < 8; i++) {
+    const star = document.createElement("span");
+    star.className = "sparkle";
+    star.textContent = stars[i % stars.length];
+    const angle = (Math.PI * 2 * i) / 8;
+    const dist = 50 + Math.random() * 40;
+    star.style.left = cx + "px";
+    star.style.top = cy + "px";
+    star.style.fontSize = 16 + Math.random() * 16 + "px";
+    star.style.setProperty("--dx", Math.cos(angle) * dist + "px");
+    star.style.setProperty("--dy", Math.sin(angle) * dist + "px");
+    scene.appendChild(star);
+    setTimeout(() => star.remove(), 1000);  // 다 반짝이면 지워요
+  }
+}
+
+// 클리어 때 색종이를 흩날려요
+function makeConfetti() {
+  const colors = ["#ff8fab", "#ffd36e", "#7fd8b5", "#8fd3ff", "#c3a6e8", "#ffb38a"];
+  for (let i = 0; i < 60; i++) {
+    const piece = document.createElement("div");
+    piece.className = "confetti";
+    piece.style.left = Math.random() * 100 + "%";
+    piece.style.background = colors[i % colors.length];
+    piece.style.animationDuration = 2.5 + Math.random() * 2.5 + "s";
+    piece.style.animationDelay = -Math.random() * 4 + "s";  // 처음부터 여기저기 흩어져 있게
+    scene.appendChild(piece);
+  }
+}
+
+// 토끼 동작 바꾸기: "tilt"(갸우뚱), "hop"(폴짝), "jump"(계속 점프), null(평소)
+function setHeroAnimation(name) {
+  heroBody.classList.remove("tilt", "hop", "jump");
+  if (name) restartAnimation(heroBody, name);
+}
+
+// 갸우뚱·폴짝이 끝나면 다시 평소(숨쉬기) 동작으로 돌아가요
+heroBody.addEventListener("animationend", (event) => {
+  if (event.target === heroBody) heroBody.classList.remove("tilt", "hop");
+});
+
+// 같은 애니메이션을 다시 처음부터 재생하는 요령: 뺐다가 → 한 박자 쉬고 → 다시 붙이기
+function restartAnimation(el, className) {
+  el.classList.remove(className);
+  void el.getBoundingClientRect();  // 브라우저에게 "지금 한 번 그려 봐" 하고 알려 줌
+  el.classList.add(className);
+}
+
+function setFeedback(text, kind) {
+  feedbackEl.textContent = text;
+  feedbackEl.className = "feedback " + kind;
+}
+
+function setGauge(ratio) {
+  const r = Math.max(0, Math.min(1, ratio));
+  gaugeFill.style.width = r * 100 + "%";
+  gaugeFill.classList.toggle("full", r >= 1);
+}
+
+// =====================================================================
+//  소리 분석
+// =====================================================================
+
+// 주파수가 어느 단소 음인지 찾아요 (허용 범위 안에 없으면 null)
+function findNote(freq) {
+  if (freq === -1) return null;
+  let best = null;
+  let bestDiff = Infinity;
+  for (const name in NOTES) {
+    const diff = Math.abs(freq - NOTES[name].hz);
+    if (diff <= NOTES[name].range && diff < bestDiff) {
+      best = name;
+      bestDiff = diff;
+    }
+  }
+  return best;
+}
+
+// 최근 5개 값의 '가운데 값'을 써서, 순간적으로 튀는 값을 걸러요
+function smoothFrequency(freq) {
+  recentFreqs.push(freq);
+  if (recentFreqs.length > 5) recentFreqs.shift();
+  const sorted = recentFreqs.slice().sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)];
+}
+
+// ---------------------------------------------------------------------
+//  음 높이 찾기 (자기상관 방식)
+//  소리 파형을 조금씩 밀어 가며 원래 파형과 겹쳐 보고,
+//  가장 잘 겹치는 '밀린 거리'가 파형 한 번의 길이(주기)예요.
+//  주파수 = 샘플레이트 ÷ 주기.  소리가 없거나 불분명하면 -1.
+// ---------------------------------------------------------------------
+function detectPitch(buf, sampleRate) {
+  const size = buf.length;
+
+  // 1. 소리가 너무 작으면 포기
+  let sum = 0;
+  for (let i = 0; i < size; i++) sum += buf[i] * buf[i];
+  if (Math.sqrt(sum / size) < MIN_VOLUME) return -1;
+
+  // 2. 단소가 낼 수 있는 범위(약 200 ~ 3000Hz)만 살펴봐요
+  const minLag = Math.floor(sampleRate / 3000);
+  const maxLag = Math.floor(sampleRate / 200);
+
+  // 3. 밀린 거리(lag)마다 '얼마나 잘 겹치는지' 점수 매기기
+  const scores = new Float32Array(maxLag + 2);
+  for (let lag = minLag; lag <= maxLag + 1; lag++) {
+    let s = 0;
+    for (let i = 0; i < size - lag; i++) s += buf[i] * buf[i + lag];
+    scores[lag] = s;
+  }
+
+  // 4. 최고 점수의 90% 이상인 '첫 번째 봉우리'를 골라요 (한 옥타브 낮게 틀리는 실수 방지)
+  let maxScore = 0;
+  for (let lag = minLag; lag <= maxLag; lag++) {
+    if (scores[lag] > maxScore) maxScore = scores[lag];
+  }
+  if (maxScore <= 0) return -1;
+
+  let bestLag = -1;
+  for (let lag = minLag + 1; lag <= maxLag; lag++) {
+    const isPeak = scores[lag] > scores[lag - 1] && scores[lag] >= scores[lag + 1];
+    if (isPeak && scores[lag] >= 0.9 * maxScore) {
+      bestLag = lag;
+      break;
+    }
+  }
+  if (bestLag === -1) return -1;
+
+  // 5. 봉우리 양옆 값으로 더 정확한 위치 계산 (포물선 보간)
+  const a = scores[bestLag - 1];
+  const b = scores[bestLag];
+  const c = scores[bestLag + 1];
+  const shift = (a - c) / (2 * (a - 2 * b + c));
+  const exactLag = isFinite(shift) ? bestLag + shift : bestLag;
+
+  return sampleRate / exactLag;
+}
+  </script>
+</body>
+</html>
