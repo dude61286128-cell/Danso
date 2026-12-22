@@ -23,6 +23,10 @@
   --yellow: #ffd36e;
   --sky-top: #bfe7ff;
   --sky-bottom: #eefaff;
+  --sun: #ffe27a;
+  --hill: #d3efc9;
+  --ground: #bfe8ad;
+  --grass: #cdeebd;
 }
 
 /* =========================================================
@@ -165,6 +169,65 @@ h1 {
   color: #a08d84;
 }
 
+.hud { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.hud .stage-label { font-size: clamp(15px, 2.1vmin, 20px); padding: 5px 12px; white-space: nowrap; }
+.stage-label.score { background: #e3f6ec; }
+.stage-label.combo { background: #ffe0e8; color: #d9486b; }
+.stage-label.combo.pop { animation: pop 0.45s ease-out; }
+
+/* 이어 불기 음 순서 */
+.sequence { display: flex; gap: 6px; justify-content: center; margin: 10px 0 14px; }
+.sequence:empty { display: none; }
+.sequence span {
+  width: 42px; height: 42px; line-height: 40px;
+  border-radius: 50%;
+  border: 3px solid #ffd6e2;
+  font-size: 21px;
+  background: #fff;
+}
+.sequence .now  { background: var(--pink); border-color: var(--pink); color: #fff; }
+.sequence .done { background: var(--mint); border-color: var(--mint); color: #fff; }
+
+.text-button {
+  font-family: inherit; font-size: 17px; color: #8a7468;
+  background: none; border: none; padding: 10px 12px; margin-top: 10px;
+  text-decoration: underline; text-underline-offset: 4px; cursor: pointer;
+  touch-action: manipulation;
+}
+.button-row { display: flex; flex-wrap: wrap; justify-content: center; }
+
+/* 별 */
+.star-row { font-size: clamp(38px, 8vmin, 68px); line-height: 1.2; margin: 6px 0; }
+.star-off { filter: grayscale(1); opacity: 0.28; }
+.star-row .star-on { display: inline-block; animation: pop 0.6s cubic-bezier(.3, 1.6, .5, 1) both; }
+.star-row .star-on:nth-child(2) { animation-delay: 0.25s; }
+.star-row .star-on:nth-child(3) { animation-delay: 0.5s; }
+
+/* 토끼 마을 */
+.village {
+  position: absolute; inset: 0; z-index: 10;
+  overflow: auto; padding: 14px;
+  background: linear-gradient(#bfe7ff, #e4f7e0 45%, #bfe8ad);
+  display: grid; gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  align-content: center;
+}
+@media (max-height: 700px), (orientation: portrait) { .village { align-content: start; } }
+.lot {
+  font-family: inherit; color: var(--text); text-align: center;
+  background: rgba(255,255,255,0.6);
+  border: 3px solid transparent; border-radius: 20px;
+  padding: 6px 4px 8px; cursor: pointer; touch-action: manipulation;
+}
+.lot svg { width: 100%; height: auto; max-height: 130px; }
+.lot .lot-name { font-size: 16px; }
+.lot .lot-how  { font-size: 13px; color: #8a7468; margin-top: 2px; }
+.lot .lot-stars { font-size: 17px; min-height: 1.3em; }
+.lot.empty svg { filter: grayscale(1) brightness(1.15); opacity: 0.35; }
+.lot.next { border-color: var(--pink); background: #fff; }
+.lot:disabled { cursor: default; opacity: 0.75; }
+.lot:disabled svg { filter: brightness(0); opacity: 0.13; }
+
 /* 지금 불어야 할 음 — 아주 크게 */
 .target-note {
   font-size: clamp(90px, 22vmin, 220px);
@@ -218,7 +281,8 @@ h1 {
 
 /* 클리어 글자 */
 .clear-title {
-  font-size: clamp(64px, 14vmin, 130px);
+  font-size: clamp(52px, 10vmin, 96px);
+  white-space: nowrap;
   color: var(--pink);
   text-shadow: 0 6px 0 #ffe0e8;
   animation: wiggle 1.2s ease-in-out infinite;
@@ -264,13 +328,87 @@ h1 {
 
 /* 토끼: 평소엔 숨 쉬듯 살짝 움직임 */
 .hero-body {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
+  transform-origin: 45px 152px;   /* 발바닥 가운데를 중심으로 */
   animation: breathe 2.2s ease-in-out infinite;
 }
 @keyframes breathe {
   50% { transform: scale(1.02, 0.97); }
 }
+
+/* 토끼 눈 깜빡임과 귀 쫑긋 */
+.eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 4s infinite;
+}
+@keyframes blink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97%           { transform: scaleY(0.1); }
+}
+.ear {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: ear 5s ease-in-out infinite;
+}
+.ear-right { animation-delay: 0.3s; }
+@keyframes ear {
+  0%, 80%, 100% { transform: rotate(0); }
+  85%, 93%      { transform: rotate(-7deg); }
+  89%           { transform: rotate(4deg); }
+}
+/* ---------- 2D 게임 효과 ---------- */
+.fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; }
+
+.rays { transform-origin: 352px 48px; animation: spin 40s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* 집 조각이 하늘에서 쿵! 떨어져요 */
+#house .part.show { animation: dropIn 0.62s both; }
+@keyframes dropIn {
+  0%   { opacity: 0; transform: translateY(-190px); animation-timing-function: ease-in; }
+  15%  { opacity: 1; }
+  52%  { opacity: 1; transform: translateY(0) scale(1.1, 0.78); animation-timing-function: ease-out; }
+  74%  { transform: translateY(-9px) scale(0.97, 1.06); animation-timing-function: ease-in; }
+  100% { opacity: 1; transform: none; }
+}
+
+/* 화면 흔들림 */
+.scene.shake { animation: shake 0.3s linear; }
+.scene.shake-big { animation: shakeBig 0.42s linear; }
+@keyframes shake {
+  20% { transform: translate(-3px, 2px); } 40% { transform: translate(3px, -2px); }
+  60% { transform: translate(-2px, -1px); } 80% { transform: translate(2px, 1px); }
+}
+@keyframes shakeBig {
+  15% { transform: translate(-7px, 6px) rotate(-0.4deg); } 35% { transform: translate(7px, -5px) rotate(0.4deg); }
+  55% { transform: translate(-5px, 3px); } 75% { transform: translate(4px, -2px); }
+}
+
+/* 게이지가 차는 동안 빛나기 */
+.gauge.charging { border-color: #ffd36e; box-shadow: 0 0 18px 4px rgba(255, 211, 110, 0.85); }
+
+/* 레벨 시작 알림 */
+.banner {
+  position: absolute; left: 0; right: 0; top: 34%; z-index: 8;
+  padding: 12px 0 14px; text-align: center; color: #fff;
+  font-size: clamp(30px, 6.5vmin, 60px); line-height: 1.2;
+  background: linear-gradient(90deg, transparent, rgba(255,111,145,0.92) 22%, rgba(255,111,145,0.92) 78%, transparent);
+  text-shadow: 0 4px 0 rgba(160,40,80,0.45);
+  pointer-events: none; opacity: 0;
+}
+.banner small { display: block; font-size: 0.5em; }
+.banner.show { animation: banner 1.6s both; }
+@keyframes banner {
+  0%   { opacity: 0; transform: translateX(-70%) skewX(-12deg); }
+  18%  { opacity: 1; transform: translateX(3%); }
+  26%, 74% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateX(70%) skewX(-12deg); }
+}
+
+/* 틀렸을 때 테두리가 잠깐 붉게 */
+.flash { position: absolute; inset: 0; z-index: 7; pointer-events: none; opacity: 0; box-shadow: inset 0 0 70px 18px rgba(255, 95, 116, 0.75); }
+.flash.show { animation: flash 0.6s ease-out; }
+@keyframes flash { 15% { opacity: 1; } 100% { opacity: 0; } }
 
 /* 틀렸을 때: 갸우뚱 */
 .hero-body.tilt { animation: tilt 1s ease-in-out; }
@@ -280,14 +418,57 @@ h1 {
   80%      { transform: rotate(4deg); }
 }
 
-/* 통과했을 때: 한 번 폴짝 */
-.hero-body.hop { animation: hop 0.7s ease-out; }
-@keyframes hop {
-  0%, 100% { transform: translateY(0) scale(1); }
-  20%      { transform: translateY(0) scale(1.08, 0.9); }
-  50%      { transform: translateY(-30px) scale(0.95, 1.06); }
+/* ---------- 팔다리 움직임 (관절을 중심으로 회전) ---------- */
+.arm, .leg, .grip { transform-origin: 0 0; }
+.arm-l { transform: rotate(24deg);  animation: armL 2.2s ease-in-out infinite; }
+.arm-r { transform: rotate(-34deg); animation: armR 2.2s ease-in-out infinite; }
+.grip  { transform: rotate(50deg); }
+@keyframes armL { 50% { transform: rotate(38deg); } }
+@keyframes armR { 50% { transform: rotate(-46deg); } }
+/* 평소: 가끔 발을 까딱까딱 */
+.leg-r { animation: tap 3.6s ease-in-out infinite; }
+@keyframes tap {
+  0%, 60%, 100% { transform: rotate(0); }
+  68%, 84%      { transform: rotate(-16deg); }
+  76%, 92%      { transform: rotate(0); }
 }
 
+/* 맞는 음을 부는 동안(.work)과 통과했을 때(.build): 뚝딱뚝딱 망치질 */
+.work .arm-r, .build .arm-r { animation: hammer 0.3s ease-in infinite; }
+.work .grip,  .build .grip  { transform: rotate(122deg); }
+@keyframes hammer {
+  0%, 100% { transform: rotate(-115deg); }
+  55%      { transform: rotate(-38deg); }
+}
+.work .arm-l, .build .arm-l { animation: pump 0.3s ease-in-out infinite; }
+@keyframes pump {
+  0%, 100% { transform: rotate(20deg); }
+  50%      { transform: rotate(65deg); }
+}
+.work .leg-l, .build .leg-l, .jump .leg-l { animation: step 0.3s ease-in-out infinite; }
+.work .leg-r, .build .leg-r, .jump .leg-r { animation: step 0.3s ease-in-out infinite reverse; }
+@keyframes step {
+  0%, 100% { transform: translateY(0) rotate(14deg); }
+  50%      { transform: translateY(-5px) rotate(-18deg); }
+}
+/* 통과: 집으로 걸어가서 → 망치질하고 → 제자리로 */
+.hero-move.build { animation: walk 1.5s ease-in-out; }
+@keyframes walk {
+  0%, 100% { transform: translateX(0); }
+  25%, 75% { transform: translateX(38px); }
+}
+
+/* 틀렸을 때: 두 팔을 벌리고 "어?" */
+.tilt .arm-l { animation: none; transform: rotate(105deg); }
+.tilt .arm-r { animation: none; transform: rotate(-100deg); }
+.tilt .grip  { transform: rotate(110deg); }
+
+/* 클리어: 두 팔을 번쩍 들고 흔들기 */
+.jump .arm-l { animation: cheerL 0.4s ease-in-out infinite alternate; }
+.jump .arm-r { animation: cheerR 0.4s ease-in-out infinite alternate; }
+.jump .grip  { transform: rotate(150deg); }
+@keyframes cheerL { from { transform: rotate(110deg); }  to { transform: rotate(150deg); } }
+@keyframes cheerR { from { transform: rotate(-145deg); } to { transform: rotate(-105deg); } }
 /* 클리어: 계속 점프하며 기뻐함 */
 .hero-body.jump { animation: jump 0.8s ease-in-out infinite; }
 @keyframes jump {
@@ -373,7 +554,7 @@ h1 {
 
 /* 움직임을 줄이도록 설정한 기기에서는 애니메이션을 최소화 */
 @media (prefers-reduced-motion: reduce) {
-  .cloud, .hero-body, .clear-title { animation: none; }
+  .cloud, .hero-body, .clear-title, .eye, .ear, .arm, .leg, .hero-move, .rays, .scene, .flash { animation: none !important; }
 }
   </style>
 </head>
@@ -387,18 +568,31 @@ h1 {
       <div id="startView" class="view">
         <h1>단소로 집 짓기 🏠</h1>
         <p class="desc">토끼가 집을 지을 수 있게 도와주세요!<br>
-          화면에 나온 음을 <b>짧게라도 정확히</b> 불면<br>집이 한 칸씩 지어져요.</p>
+          화면에 나온 음을 <b>짧게라도 정확히</b> 불면<br>집이 한 칸씩 지어져요.<br>레벨을 깨고 토끼 마을을 완성해 보세요!</p>
         <button id="startButton" class="big-button">시작하기 🎵</button>
         <p id="errorMessage" class="error"></p>
       </div>
 
+      <!-- (1-2) 토끼 마을 화면 (마을 그림은 오른쪽에 나와요) -->
+      <div id="villageView" class="view" hidden>
+        <h1>토끼 마을 🏘️</h1>
+        <p id="villageInfo" class="desc"></p>
+        <button id="nextButton" class="big-button"></button>
+        <button id="resetButton" class="text-button">기록 지우고 새로 시작</button>
+      </div>
+
       <!-- (2) 게임 중 화면 -->
       <div id="playView" class="view" hidden>
-        <div id="stageLabel" class="stage-label">스테이지 1 / 5</div>
-        <div class="target-caption">이 음을 불어 보세요</div>
+        <div class="hud">
+          <span id="stageLabel" class="stage-label">1 / 5</span>
+          <span id="scoreLabel" class="stage-label score">0점</span>
+          <span id="comboLabel" class="stage-label combo" hidden></span>
+        </div>
+        <div id="targetCaption" class="target-caption">이 음을 불어 보세요</div>
+        <!-- 이어 불기일 때 음 순서 -->
+        <div id="sequence" class="sequence"></div>
         <div id="targetNote" class="target-note">중</div>
         <div id="targetHanja" class="target-hanja">仲</div>
-
         <!-- 맞는 음을 유지하면 채워지는 게이지 -->
         <div class="gauge"><div id="gaugeFill" class="gauge-fill"></div></div>
 
@@ -406,23 +600,33 @@ h1 {
 
         <!-- 지금 내고 있는 음과 주파수 (작게) -->
         <div id="nowPlaying" class="now-playing">지금 소리: - · 0 Hz</div>
+        <button id="quitButton" class="text-button">그만하고 마을로</button>
       </div>
 
       <!-- (3) 클리어 화면 -->
       <div id="clearView" class="view" hidden>
         <div class="clear-title">클리어!</div>
-        <p class="desc">집이 완성됐어요! 🎉<br>단소 실력 최고예요!</p>
-        <button id="restartButton" class="big-button">다시하기 🔄</button>
-      </div>
-    </section>
+        <div id="starRow" class="star-row"></div>
+        <p id="clearInfo" class="desc"></p>
+        <button id="continueButton" class="big-button">다음 레벨 ▶</button>
+        <div class="button-row">
+          <button id="restartButton" class="text-button">다시 도전 🔄</button>
+          <button id="villageButton" class="text-button">마을 보기 🏘️</button>
+        </div>
+      </div>    </section>
 
     <!-- ================= 오른쪽(세로 화면에서는 아래쪽): 게임 장면 ================= -->
     <section id="scene" class="scene">
       <!-- "성공!" 말풍선 -->
       <div id="successBubble" class="success-bubble">성공!</div>
+      <!-- 토끼 마을: 레벨마다 집 한 채 (아래 JavaScript가 채워요) -->
+      <div id="village" class="village" hidden></div>
+      <!-- 레벨 시작 알림과, 틀렸을 때 잠깐 붉어지는 테두리 -->
+      <div id="banner" class="banner"></div>
+      <div id="flash" class="flash"></div>
 
       <!-- 그림은 모두 SVG로 직접 그렸어요. viewBox는 그림판 크기(가로 400, 세로 360) -->
-      <svg viewBox="0 0 400 360" preserveAspectRatio="xMidYMax meet" aria-label="집 짓기 장면">
+      <svg id="sceneSvg" viewBox="0 0 400 360" preserveAspectRatio="xMidYMax meet" aria-label="집 짓기 장면">
         <defs>
           <!-- 꽃 모양을 한 번 정의해 두고 여러 번 재사용해요 (색은 color로 바꿈) -->
           <symbol id="flower" viewBox="-12 -12 24 40" width="24" height="40" overflow="visible">
@@ -435,11 +639,31 @@ h1 {
             <circle cx="-7" cy="-2" r="5" fill="currentColor"/>
             <circle cx="0" cy="0" r="4" fill="#ffe58a"/>
           </symbol>
+          <!-- 토끼 색칠용 그러데이션 (부드러운 입체감) -->
+          <radialGradient id="furHead" cx="0.42" cy="0.32" r="0.75">
+            <stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#f3dfd3"/>
+          </radialGradient>
+          <radialGradient id="furBody" cx="0.45" cy="0.3" r="0.8">
+            <stop offset="0.5" stop-color="#ffffff"/><stop offset="1" stop-color="#efd8ca"/>
+          </radialGradient>
+          <linearGradient id="earInner" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffd9e3"/><stop offset="1" stop-color="#ff9fb8"/>
+          </linearGradient>
+          <linearGradient id="eyeColor" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#3a2a26"/><stop offset="0.55" stop-color="#6b4636"/><stop offset="1" stop-color="#c58a63"/>
+          </linearGradient>
+          <radialGradient id="blush">
+            <stop offset="0" stop-color="#ff8fab" stop-opacity="0.85"/><stop offset="1" stop-color="#ff8fab" stop-opacity="0"/>
+          </radialGradient>
         </defs>
 
         <!-- 배경: 해와 구름 -->
-        <circle cx="352" cy="48" r="26" fill="#ffe27a"/>
-        <circle cx="352" cy="48" r="34" fill="#ffe27a" opacity="0.3"/>
+        <g class="rays" fill="var(--sun)" opacity="0.22">
+          <path d="M352,48 l-9,-95 h18 z M352,48 l-9,95 h18 z M352,48 l-95,-9 v18 z M352,48 l95,-9 v18 z"/>
+          <path d="M352,48 l-9,-95 h18 z M352,48 l-9,95 h18 z M352,48 l-95,-9 v18 z M352,48 l95,-9 v18 z" transform="rotate(45 352 48)"/>
+        </g>
+        <circle cx="352" cy="48" r="26" fill="var(--sun)"/>
+        <circle cx="352" cy="48" r="34" fill="var(--sun)" opacity="0.3"/>
         <g class="cloud cloud-a" fill="#ffffff">
           <ellipse cx="70" cy="55" rx="30" ry="16"/>
           <ellipse cx="95" cy="48" rx="24" ry="18"/>
@@ -451,83 +675,68 @@ h1 {
           <ellipse cx="266" cy="37" rx="16" ry="9"/>
         </g>
 
+        <!-- 멀리 보이는 언덕 -->
+        <g fill="var(--hill)">
+          <ellipse cx="40" cy="300" rx="150" ry="62"/><ellipse cx="250" cy="302" rx="170" ry="84" opacity="0.75"/><ellipse cx="430" cy="300" rx="140" ry="66"/>
+          <ellipse cx="-220" cy="300" rx="190" ry="78"/><ellipse cx="640" cy="300" rx="180" ry="80"/>
+        </g>
         <!-- 땅 -->
-        <rect x="-2000" y="290" width="4400" height="400" fill="#bfe8ad"/>
-        <rect x="-2000" y="288" width="4400" height="10" rx="5" fill="#cdeebd"/>
+        <rect x="-2000" y="290" width="4400" height="400" fill="var(--ground)"/>
+        <rect x="-2000" y="288" width="4400" height="10" rx="5" fill="var(--grass)"/>
         <!-- 집을 지을 빈 땅 -->
         <ellipse cx="275" cy="293" rx="110" ry="11" fill="#ecd9bb"/>
 
-        <!-- ===== 집 (data-stage = 몇 번째 스테이지를 통과하면 나타나는지) ===== -->
-
-        <!-- 5단계: 굴뚝과 연기 (지붕 뒤에 있어야 해서 먼저 그려요) -->
-        <g class="part" data-stage="5">
-          <rect x="325" y="120" width="22" height="45" rx="4" fill="#d9a98a" stroke="#8a6a5a" stroke-width="2.5"/>
-          <rect x="321" y="114" width="30" height="10" rx="4" fill="#c99478" stroke="#8a6a5a" stroke-width="2.5"/>
-          <circle class="smoke smoke-1" cx="336" cy="102" r="7" fill="#ffffff"/>
-          <circle class="smoke smoke-2" cx="336" cy="102" r="7" fill="#ffffff"/>
-          <circle class="smoke smoke-3" cx="336" cy="102" r="7" fill="#ffffff"/>
-        </g>
-
-        <!-- 1단계: 바닥 -->
-        <g class="part" data-stage="1">
-          <rect x="178" y="276" width="194" height="20" rx="10" fill="#e3b98c" stroke="#8a6a5a" stroke-width="2.5"/>
-          <line x1="215" y1="281" x2="215" y2="291" stroke="#c89b6e" stroke-width="3" stroke-linecap="round"/>
-          <line x1="275" y1="281" x2="275" y2="291" stroke="#c89b6e" stroke-width="3" stroke-linecap="round"/>
-          <line x1="335" y1="281" x2="335" y2="291" stroke="#c89b6e" stroke-width="3" stroke-linecap="round"/>
-        </g>
-
-        <!-- 2단계: 벽 -->
-        <g class="part" data-stage="2">
-          <rect x="194" y="176" width="162" height="104" rx="10" fill="#ffe7a8" stroke="#8a6a5a" stroke-width="2.5"/>
-        </g>
-
-        <!-- 3단계: 지붕 -->
-        <g class="part" data-stage="3">
-          <polygon points="180,186 275,112 370,186" fill="#ffa5b4" stroke="#8a6a5a" stroke-width="2.5" stroke-linejoin="round"/>
-          <polygon points="180,186 275,112 370,186" fill="none" stroke="#ff8fa3" stroke-width="12" stroke-linejoin="round" opacity="0.5"/>
-          <circle cx="275" cy="155" r="11" fill="#fff4f6" stroke="#8a6a5a" stroke-width="2.5"/>
-        </g>
-
-        <!-- 4단계: 문과 창문 -->
-        <g class="part" data-stage="4">
-          <!-- 문 -->
-          <rect x="255" y="222" width="42" height="58" rx="18" fill="#c3a6e8" stroke="#8a6a5a" stroke-width="2.5"/>
-          <circle cx="287" cy="254" r="3.5" fill="#ffe27a" stroke="#8a6a5a" stroke-width="1.5"/>
-          <!-- 왼쪽 창문 -->
-          <rect x="208" y="198" width="34" height="32" rx="8" fill="#b9e6ff" stroke="#8a6a5a" stroke-width="2.5"/>
-          <line x1="225" y1="198" x2="225" y2="230" stroke="#8a6a5a" stroke-width="2"/>
-          <line x1="208" y1="214" x2="242" y2="214" stroke="#8a6a5a" stroke-width="2"/>
-          <!-- 오른쪽 창문 -->
-          <rect x="310" y="198" width="34" height="32" rx="8" fill="#b9e6ff" stroke="#8a6a5a" stroke-width="2.5"/>
-          <line x1="327" y1="198" x2="327" y2="230" stroke="#8a6a5a" stroke-width="2"/>
-          <line x1="310" y1="214" x2="344" y2="214" stroke="#8a6a5a" stroke-width="2"/>
-        </g>
-
-        <!-- 5단계: 꽃 -->
-        <g class="part" data-stage="5">
-          <use href="#flower" x="176" y="262" style="color:#ff9fb8"/>
-          <use href="#flower" x="198" y="266" style="color:#ffd36e"/>
-          <use href="#flower" x="352" y="266" style="color:#c3a6e8"/>
-          <use href="#flower" x="374" y="262" style="color:#8fd3ff"/>
-          <use href="#flower" x="152" y="270" style="color:#ffb38a"/>
-        </g>
-
+        <!-- ===== 집: 레벨마다 다른 집을 JavaScript의 HOUSES에서 가져와 그려요 ===== -->
+        <g id="house"></g>
         <!-- ===== 토끼 캐릭터 ===== -->
         <!-- 바깥 g는 위치, 안쪽 g(heroBody)는 움직임(갸우뚱·점프)을 담당해요 -->
         <g transform="translate(45,138)">
+          <g id="heroMove" class="hero-move">
+          <!-- 바닥 그림자 (점프해도 땅에 남아 있어요) -->
+          <ellipse cx="45" cy="152" rx="34" ry="5" fill="#8fc47c" opacity="0.55"/>
           <g id="heroBody" class="hero-body">
-            <!-- 귀 -->
-            <g transform="rotate(-10 32 40)">
-              <ellipse cx="32" cy="22" rx="10" ry="24" fill="#ffffff" stroke="#6b5a50" stroke-width="2.5"/>
-              <ellipse cx="32" cy="25" rx="5" ry="15" fill="#ffc8d6"/>
+            <!-- 다리: translate는 엉덩이 관절 위치, .leg가 그 관절을 중심으로 흔들려요 -->
+            <g transform="translate(33,120)"><g class="leg leg-l">
+              <path d="M0,0 V24" stroke="#6b5a50" stroke-width="17" stroke-linecap="round"/>
+              <path d="M0,0 V24" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+              <g class="part" data-stage="3">
+                <path d="M0,2 V17" stroke="#6b5a50" stroke-width="19"/>
+                <path d="M0,0 V15" stroke="#a7dcf5" stroke-width="14"/>
+              </g>
+              <ellipse cx="-4" cy="26" rx="13" ry="7" fill="#ffffff" stroke="#6b5a50" stroke-width="2.5"/>
+              <path d="M-11,28 v3 M-6,29 v3" stroke="#6b5a50" stroke-width="1.5" stroke-linecap="round"/>
+            </g></g>
+            <g transform="translate(57,120)"><g class="leg leg-r">
+              <path d="M0,0 V24" stroke="#6b5a50" stroke-width="17" stroke-linecap="round"/>
+              <path d="M0,0 V24" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+              <g class="part" data-stage="3">
+                <path d="M0,2 V17" stroke="#6b5a50" stroke-width="19"/>
+                <path d="M0,0 V15" stroke="#a7dcf5" stroke-width="14"/>
+              </g>
+              <ellipse cx="4" cy="26" rx="13" ry="7" fill="#ffffff" stroke="#6b5a50" stroke-width="2.5"/>
+              <path d="M11,28 v3 M6,29 v3" stroke="#6b5a50" stroke-width="1.5" stroke-linecap="round"/>
+            </g></g>
+            <!-- 윗몸 (다리 길이만큼 위로 올려요) -->
+            <g transform="translate(0,-18)">
+            <!-- 복슬복슬 꼬리 -->
+            <path d="M10,136 a7,7 0 0 1 -5,-11 a7,7 0 0 1 9,-8 a7,7 0 0 1 11,4 v15 z" fill="#ffffff" stroke="#6b5a50" stroke-width="2.5" stroke-linejoin="round"/>
+            <!-- 귀 (가끔 쫑긋 움직여요) -->
+            <g transform="rotate(-12 32 40)">
+              <g class="ear ear-left">
+                <path d="M23,42 C14,22 19,-7 31,-7 C43,-7 47,22 42,42 Z" fill="url(#furHead)" stroke="#6b5a50" stroke-width="2.5" stroke-linejoin="round"/>
+                <path d="M27,40 C22,24 25,2 31,2 C38,2 40,24 37,40 Z" fill="url(#earInner)"/>
+              </g>
             </g>
-            <g transform="rotate(10 58 40)">
-              <ellipse cx="58" cy="22" rx="10" ry="24" fill="#ffffff" stroke="#6b5a50" stroke-width="2.5"/>
-              <ellipse cx="58" cy="25" rx="5" ry="15" fill="#ffc8d6"/>
+            <g transform="rotate(12 58 40)">
+              <g class="ear ear-right">
+                <path d="M48,42 C43,22 47,-7 59,-7 C71,-7 76,22 67,42 Z" fill="url(#furHead)" stroke="#6b5a50" stroke-width="2.5" stroke-linejoin="round"/>
+                <path d="M53,40 C50,24 52,2 59,2 C65,2 68,24 63,40 Z" fill="url(#earInner)"/>
+              </g>
             </g>
-            <!-- 몸 -->
-            <ellipse cx="45" cy="118" rx="30" ry="27" fill="#ffffff" stroke="#6b5a50" stroke-width="2.5"/>
-
+            <!-- 몸과 배 -->
+            <ellipse cx="45" cy="118" rx="30" ry="27" fill="url(#furBody)" stroke="#6b5a50" stroke-width="2.5"/>
+            <ellipse cx="45" cy="124" rx="18" ry="17" fill="#fff3ea"/>
+            <path d="M37,103 l4,5 l4,-4 l4,4 l4,-5" fill="none" stroke="#dcc3b4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
             <!-- 3단계 보상: 작업복(멜빵바지) -->
             <g class="part" data-stage="3">
               <line x1="29" y1="114" x2="31" y2="96" stroke="#8fd0f0" stroke-width="5" stroke-linecap="round"/>
@@ -536,12 +745,13 @@ h1 {
               <rect x="36" y="117" width="18" height="12" rx="4" fill="#8fd0f0" stroke="#6b5a50" stroke-width="1.5"/>
             </g>
 
-            <!-- 발 -->
-            <ellipse cx="30" cy="145" rx="12" ry="7" fill="#ffffff" stroke="#6b5a50" stroke-width="2.5"/>
-            <ellipse cx="60" cy="145" rx="12" ry="7" fill="#ffffff" stroke="#6b5a50" stroke-width="2.5"/>
-            <!-- 왼손 -->
-            <circle cx="17" cy="112" r="7" fill="#ffffff" stroke="#6b5a50" stroke-width="2.5"/>
-
+            <!-- 왼팔: translate는 어깨 위치 -->
+            <g transform="translate(21,102)"><g class="arm arm-l">
+              <path d="M0,0 V20" stroke="#6b5a50" stroke-width="15" stroke-linecap="round"/>
+              <circle cx="0" cy="22" r="8" fill="#ffffff" stroke="#6b5a50" stroke-width="2.5"/>
+              <path d="M0,0 V20" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
+              <path d="M-2.5,29 v-4 M2.5,29 v-4" stroke="#6b5a50" stroke-width="1.5" stroke-linecap="round"/>
+            </g></g>
             <!-- 4단계 보상: 스카프 -->
             <g class="part" data-stage="4">
               <rect x="54" y="94" width="10" height="22" rx="4" fill="#ff9fb8" stroke="#6b5a50" stroke-width="2" transform="rotate(15 59 94)"/>
@@ -549,16 +759,34 @@ h1 {
             </g>
 
             <!-- 머리와 얼굴 -->
-            <circle cx="45" cy="62" r="32" fill="#ffffff" stroke="#6b5a50" stroke-width="2.5"/>
-            <ellipse cx="27" cy="71" rx="6" ry="4" fill="#ffb3c6" opacity="0.8"/>
-            <ellipse cx="63" cy="71" rx="6" ry="4" fill="#ffb3c6" opacity="0.8"/>
-            <circle cx="34" cy="60" r="4" fill="#4a3b35"/>
-            <circle cx="35.5" cy="58.5" r="1.3" fill="#ffffff"/>
-            <circle cx="56" cy="60" r="4" fill="#4a3b35"/>
-            <circle cx="57.5" cy="58.5" r="1.3" fill="#ffffff"/>
-            <ellipse cx="45" cy="67" rx="2.8" ry="2" fill="#ff8fa3"/>
-            <path d="M40,70 Q45,75 50,70" fill="none" stroke="#6b5a50" stroke-width="2" stroke-linecap="round"/>
-
+            <path d="M45,30 C67,30 80,45 79,64 C78,84 64,94 45,94 C26,94 12,84 11,64 C10,45 23,30 45,30 Z" fill="url(#furHead)" stroke="#6b5a50" stroke-width="2.5"/>
+            <!-- 이마 앞머리 털 -->
+            <path d="M36,33 Q38,43 43,45 Q42,39 45,36 Q47,42 52,43 Q51,37 54,33" fill="#ffffff" stroke="#6b5a50" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- 볼터치 -->
+            <circle cx="21" cy="75" r="9" fill="url(#blush)"/>
+            <circle cx="69" cy="75" r="9" fill="url(#blush)"/>
+            <!-- 눈썹 -->
+            <path d="M26,51 Q30,48 34,50 M56,50 Q60,48 64,51" fill="none" stroke="#a58d80" stroke-width="2" stroke-linecap="round"/>
+            <!-- 눈 (가끔 깜빡여요) -->
+            <g class="eye">
+              <ellipse cx="31" cy="63" rx="6" ry="7.5" fill="url(#eyeColor)" stroke="#3a2a26" stroke-width="1.5"/>
+              <circle cx="33.2" cy="60" r="2.4" fill="#ffffff"/><circle cx="29" cy="66.5" r="1.2" fill="#ffffff"/>
+              <path d="M25.5,59 l-3,-2 M25,62.5 l-3.2,-0.4" stroke="#3a2a26" stroke-width="1.6" stroke-linecap="round"/>
+            </g>
+            <g class="eye">
+              <ellipse cx="59" cy="63" rx="6" ry="7.5" fill="url(#eyeColor)" stroke="#3a2a26" stroke-width="1.5"/>
+              <circle cx="61.2" cy="60" r="2.4" fill="#ffffff"/><circle cx="57" cy="66.5" r="1.2" fill="#ffffff"/>
+              <path d="M64.5,59 l3,-2 M65,62.5 l3.2,-0.4" stroke="#3a2a26" stroke-width="1.6" stroke-linecap="round"/>
+            </g>
+            <!-- 수염 -->
+            <path d="M17,70 L5,67 M17,74 L5,76 M73,70 L85,67 M73,74 L85,76" stroke="#b9a395" stroke-width="1.5" stroke-linecap="round"/>
+            <!-- 코, 웃는 입, 앞니 -->
+            <path d="M38,76 Q45,90 52,76 Z" fill="#d9566f" stroke="#6b5a50" stroke-width="2" stroke-linejoin="round"/>
+            <rect x="41.2" y="76" width="7.6" height="5.2" rx="1.5" fill="#ffffff" stroke="#6b5a50" stroke-width="1.2"/>
+            <line x1="45" y1="76.5" x2="45" y2="81" stroke="#6b5a50" stroke-width="1"/>
+            <path d="M35,74.5 Q40,78.5 45,75 Q50,78.5 55,74.5" fill="none" stroke="#6b5a50" stroke-width="2" stroke-linecap="round"/>
+            <path d="M41,69.5 Q45,67.5 49,69.5 Q48,74 45,74.5 Q42,74 41,69.5 Z" fill="#ff8fa3" stroke="#d9667f" stroke-width="1"/>
+            <circle cx="43.6" cy="70.4" r="0.9" fill="#ffffff"/>
             <!-- 1단계 보상: 안전모 (5단계에서 왕관으로 바뀌며 사라짐: data-hide="5") -->
             <g class="part" data-stage="1" data-hide="5">
               <path d="M18,44 A27,25 0 0 1 72,44 Z" fill="#ffd36e" stroke="#6b5a50" stroke-width="2.5" stroke-linejoin="round"/>
@@ -574,21 +802,31 @@ h1 {
               <circle cx="59" cy="34" r="2.5" fill="#8fd3ff"/>
             </g>
 
-            <!-- 2단계 보상: 망치 (오른손에 쥐어요) -->
-            <g class="part" data-stage="2">
-              <rect x="70" y="84" width="6" height="36" rx="3" fill="#d4a373" stroke="#6b5a50" stroke-width="2"/>
-              <rect x="59" y="77" width="28" height="13" rx="5" fill="#b8c4d0" stroke="#6b5a50" stroke-width="2.5"/>
-            </g>
-            <!-- 오른손 (망치 손잡이 위에 그려서 쥐고 있는 것처럼 보여요) -->
-            <circle cx="73" cy="112" r="7" fill="#ffffff" stroke="#6b5a50" stroke-width="2.5"/>
-
+            <!-- 오른팔과 2단계 보상 망치 (망치는 손에 붙어서 같이 움직여요) -->
+            <g transform="translate(69,102)"><g class="arm arm-r">
+              <g transform="translate(0,22)"><g class="grip">
+                <g class="part" data-stage="2">
+                  <rect x="-3" y="-30" width="6" height="38" rx="3" fill="#d4a373" stroke="#6b5a50" stroke-width="2"/>
+                  <rect x="-14" y="-38" width="28" height="13" rx="5" fill="#b8c4d0" stroke="#6b5a50" stroke-width="2.5"/>
+                </g>
+              </g></g>
+              <path d="M0,0 V20" stroke="#6b5a50" stroke-width="15" stroke-linecap="round"/>
+              <circle cx="0" cy="22" r="8" fill="#ffffff" stroke="#6b5a50" stroke-width="2.5"/>
+              <path d="M0,0 V20" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
+              <path d="M-2.5,29 v-4 M2.5,29 v-4" stroke="#6b5a50" stroke-width="1.5" stroke-linecap="round"/>
+            </g></g>
             <!-- 틀렸을 때 머리 위에 뜨는 물음표 -->
             <text id="questionMark" class="question-mark" x="80" y="22">?</text>
+            </g>
+          </g>
           </g>
         </g>
       </svg>
     </section>
   </div>
+
+  <!-- 불꽃·먼지·점수 글자 같은 효과를 그리는 투명한 그림판 -->
+  <canvas id="fx" class="fx"></canvas>
 
   <!-- ===== 동작(JavaScript): 맨 위에서 기준 주파수·허용 범위·음 순서를 고칠 수 있어요 ===== -->
   <script>
@@ -599,24 +837,43 @@ h1 {
 // [1] 단소 음의 기준 주파수(hz)와 허용 범위(range)
 //   - hz    : 그 음의 높이 (단위 Hz). 악기마다 조금씩 달라요.
 //   - range : 기준에서 위아래로 이만큼(Hz) 벗어나도 맞은 걸로 쳐요.
-//             너무 안 맞으면 키우고(예: 35), 너무 쉽게 맞으면 줄이세요(예: 15).
-//             단, 옆 음과 겹치지 않게 조심! (중 831 + 40 = 871, 임 932 - 40 = 892 → 안 겹침)
+//             너무 안 맞으면 키우고, 너무 쉽게 맞으면 줄이세요(예: 40).
+//             옆 음과 범위가 겹치면 더 가까운 음으로 판정해요. (예: 중과 임의 경계는 약 881Hz)
 //   - hanja : 화면에 작게 나오는 한자 (율명)
 //
 //   기준값 맞추는 법: 게임 화면 아래의
 //   작은 Hz 숫자를 보면서 각 음을 길게 불어 보고, 그 숫자를 hz에 적어요.
 const NOTES = {
-  "중": { hz: 831,  range: 30, hanja: "仲" },
-  "임": { hz: 932,  range: 30, hanja: "林" },
-  "무": { hz: 1047, range: 35, hanja: "無" },
-  "황": { hz: 1245, range: 40, hanja: "潢" },
-  "태": { hz: 1397, range: 45, hanja: "汰" },
+  "중": { hz: 831,  range: 75, hanja: "仲" },
+  "임": { hz: 932,  range: 60, hanja: "林" },
+  "무": { hz: 1047, range: 95, hanja: "無" },
+  "황": { hz: 1245, range: 95, hanja: "潢" },
+  "태": { hz: 1397, range: 110, hanja: "汰" },
 };
 
-// [2] 스테이지 순서 — 순서를 바꾸거나, 음을 더 넣어도 돼요.
-//     (집은 5단계라서, 6번째부터는 집 대신 별만 반짝여요)
-const STAGE_ORDER = ["중", "임", "무", "황", "태"];
+// [2] 레벨 목록 — 레벨 하나가 집 한 채예요. 한 레벨은 문제 5개(집 5단계)예요.
+//   notes  : 문제를 직접 정해요. 예) [["중"], ["중","임"], ...]
+//   random : 무작위로 이 개수만큼 이어 불기
+//   step   : 옆 음으로 차례차례(중-임-무처럼) 이 개수만큼 이어 불기
+const LEVELS = [
+  { name: "분홍 지붕 집", house: "pink",     how: "차례대로 한 음",   notes: [["중"], ["임"], ["무"], ["황"], ["태"]] },
+  { name: "초가집",       house: "straw",    how: "섞어서 한 음",     random: 1 },
+  { name: "버섯집",       house: "mushroom", how: "옆 음 2개 잇기",   step: 2 },
+  { name: "기와집",       house: "tile",     how: "섞어서 2개 잇기",  random: 2 },
+  { name: "과자집",       house: "cookie",   how: "옆 음 3개 잇기",   step: 3 },
+  { name: "얼음집",       house: "ice",      how: "섞어서 3개 잇기",  random: 3 },
+  { name: "로켓집",       house: "rocket",   how: "섞어서 4개 잇기",  random: 4 },
+  { name: "토끼 성",      house: "castle",   how: "짧은 가락 5음",
+    notes: [["중","임","무","임","중"], ["태","황","무","황","태"], ["중","무","황","무","중"],
+            ["무","황","태","황","무"], ["태","황","무","임","중"]] },
+];
 
+// [2-1] true로 바꾸면 모든 레벨이 처음부터 열려요 (시범 보일 때 편해요)
+const UNLOCK_ALL = false;
+
+// [2-2] 별 기준: 아래 둘을 다 지키면 별 3개, 하나만 지키면 2개, 끝까지 깨면 1개
+const STAR_MISTAKES = 2;          // 틀린 횟수가 이 이하
+const STAR_SECONDS_PER_NOTE = 6;  // 한 음에 걸린 평균 시간(초)이 이 이하
 // [3] 맞는 음을 몇 초 동안 유지해야 통과할지
 //     (0.3 = 아주 짧게. 우연히 통과되는 일이 많으면 0.5 정도로 키우세요)
 const HOLD_SECONDS = 0.3;
@@ -627,6 +884,9 @@ const DRAIN_SECONDS = 3.0;
 
 // [4] 틀린 음을 몇 초 동안 내면 "다시 불어 보세요"를 보여줄지
 const WRONG_SECONDS = 0.5;
+
+// [4-1] 화면 효과의 양 (1 = 보통, 0.5 = 절반, 0 = 끄기). 태블릿이 버벅이면 줄이세요.
+const FX_AMOUNT = 1;
 
 // [5] 이보다 작은 소리는 무시해요. 교실이 시끄러우면 키우세요. (예: 0.02)
 const MIN_VOLUME = 0.01;
@@ -651,6 +911,15 @@ const feedbackEl = $("feedback");
 const nowPlayingEl = $("nowPlaying");
 const scene = $("scene");
 const heroBody = $("heroBody");
+const heroMove = $("heroMove");
+const villageView = $("villageView");
+const village = $("village");
+const nextButton = $("nextButton");
+const resetButton = $("resetButton");
+const continueButton = $("continueButton");
+const scoreLabel = $("scoreLabel");
+const comboLabel = $("comboLabel");
+const sequenceEl = $("sequence");
 const questionMark = $("questionMark");
 const successBubble = $("successBubble");
 
@@ -660,8 +929,18 @@ let analyser = null;      // 마이크 소리를 숫자로 바꿔 주는 장치
 let buffer = null;        // 소리 숫자를 담는 그릇
 let loopStarted = false;  // 반복 실행이 이미 시작됐는지
 
-let stage = 0;            // 지금 스테이지 번호 (0부터 시작 → 화면엔 1로 표시)
-let mode = "ready";       // "ready"(시작 전) / "playing"(게임 중) / "success"(성공 연출 중) / "clear"(끝)
+let level = 0;            // 지금 레벨 번호 (0부터 시작)
+let missions = [];        // 이번 레벨의 문제 5개 (문제 하나 = 이어 불 음들)
+let stage = 0;            // 지금 몇 번째 문제인지 (0부터 시작 → 화면엔 1로 표시)
+let noteIdx = 0;          // 문제 안에서 몇 번째 음인지
+let prevNote = null;      // 방금 통과한 음 (아직 불고 있어도 틀린 걸로 치지 않으려고)
+let score = 0;            // 점수
+let combo = 0;            // 연속으로 맞힌 음 수
+let maxCombo = 0;
+let mistakes = 0;         // 틀린 횟수
+let playTime = 0;         // 실제로 분 시간(초). 축하 장면은 빼요
+let runId = 0;            // 레벨을 새로 시작할 때마다 바뀌는 번호
+let mode = "ready";       // "ready"(시작 전) / "village"(마을) / "playing"(게임 중) / "success"(성공 연출 중) / "clear"(끝)
 let holdTime = 0;         // 맞는 음을 낸 시간을 모은 값(초)
 let missTime = 0;         // 맞는 음이 끊긴 시간(초)
 let wrongTime = 0;        // 틀린 음을 낸 시간(초)
@@ -673,9 +952,24 @@ let recentFreqs = [];     // 최근 주파수 몇 개 (흔들림을 줄이려고
 //  시작 버튼
 // =====================================================================
 startButton.addEventListener("click", startGame);
-restartButton.addEventListener("click", () => {
-  resetGame();
-  showView(playView);
+restartButton.addEventListener("click", () => startLevel(level));
+continueButton.addEventListener("click", () => {
+  if (level + 1 < LEVELS.length) startLevel(level + 1); else showVillage();
+});
+nextButton.addEventListener("click", () => startLevel(nextLevel()));
+$("villageButton").addEventListener("click", showVillage);
+$("quitButton").addEventListener("click", showVillage);
+
+// 기록 지우기: 실수로 지우지 않게 두 번 눌러야 해요
+resetButton.addEventListener("click", () => {
+  if (resetButton.dataset.sure) {
+    saved = { stars: [], best: [] };
+    saveRecords();
+    showVillage();
+  } else {
+    resetButton.dataset.sure = "1";
+    resetButton.textContent = "정말 지울까요? 한 번 더 누르세요";
+  }
 });
 
 async function startGame() {
@@ -713,8 +1007,7 @@ async function startGame() {
     return;
   }
 
-  resetGame();
-  showView(playView);
+  showVillage();
 
   // 화면이 그려질 때마다 update 실행 (1초에 약 60번)
   if (!loopStarted) {
@@ -724,42 +1017,193 @@ async function startGame() {
 }
 
 // =====================================================================
-//  게임 초기화 (처음 시작 / 다시하기)
+//  기록 저장 (이 기기의 브라우저에만 저장돼요)
 // =====================================================================
-function resetGame() {
+const SAVE_KEY = "danso-village-v1";
+let saved = loadRecords();
+
+function loadRecords() {
+  try {
+    const data = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (data && Array.isArray(data.stars) && Array.isArray(data.best)) return data;
+  } catch (error) { /* 저장을 못 쓰는 브라우저면 이번에만 기억해요 */ }
+  return { stars: [], best: [] };
+}
+function saveRecords() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(saved)); } catch (error) { /* 무시 */ }
+}
+
+const isOpen = (n) => UNLOCK_ALL || n === 0 || saved.stars[n - 1] > 0;
+
+// 다음에 도전할 레벨 (아직 못 깬 첫 레벨, 다 깼으면 별이 모자란 레벨)
+function nextLevel() {
+  let n = LEVELS.findIndex((_, i) => !saved.stars[i]);
+  if (n < 0) n = LEVELS.findIndex((_, i) => saved.stars[i] < 3);
+  return n < 0 ? 0 : n;
+}
+
+function starsHTML(count) {
+  let html = "";
+  for (let i = 0; i < 3; i++) html += '<span class="' + (i < count ? "star-on" : "star-off") + '">⭐</span>';
+  return html;
+}
+
+// =====================================================================
+//  토끼 마을
+// =====================================================================
+function showVillage() {
+  runId++;               // 진행 중이던 축하 장면 예약을 취소
+  clearEffects();
+  mode = "village";
+  setHeroAnimation(null);
+  document.querySelectorAll(".confetti").forEach((el) => el.remove());
+
+  const built = LEVELS.filter((_, i) => saved.stars[i] > 0).length;
+  const stars = LEVELS.reduce((sum, _, i) => sum + (saved.stars[i] || 0), 0);
+  const next = nextLevel();
+  $("villageInfo").innerHTML = "지은 집 <b>" + built + " / " + LEVELS.length + "</b>채<br>모은 별 ⭐ <b>" +
+    stars + " / " + LEVELS.length * 3 + "</b>" + (built === LEVELS.length ? "<br>마을을 완성했어요! 🎉" : "");
+  nextButton.textContent = "레벨 " + (next + 1) + " 도전! 🔨";
+  resetButton.textContent = "기록 지우고 새로 시작";
+  delete resetButton.dataset.sure;
+
+  village.textContent = "";
+  LEVELS.forEach((info, i) => {
+    const done = saved.stars[i] > 0;
+    const lot = document.createElement("button");
+    lot.className = "lot" + (done ? "" : " empty") + (i === next ? " next" : "");
+    lot.disabled = !isOpen(i);
+    lot.innerHTML =
+      '<svg viewBox="140 78 270 226" aria-hidden="true">' + houseSVG(info.house).replace(/class="part"/g, "") + "</svg>" +
+      '<div class="lot-name">' + (i + 1) + ". " + info.name + "</div>" +
+      '<div class="lot-how">' + info.how + "</div>" +
+      '<div class="lot-stars">' + (done ? starsHTML(saved.stars[i]) : isOpen(i) ? "도전!" : "🔒") + "</div>";
+    lot.addEventListener("click", () => startLevel(i));
+    village.appendChild(lot);
+  });
+  village.hidden = false;
+  showView(villageView);
+}
+
+// =====================================================================
+//  레벨 시작
+// =====================================================================
+function startLevel(n) {
+  runId++;
+  clearEffects();
+  level = n;
+  applyTheme(LEVELS[n].house);
+  missions = makeMissions(LEVELS[n]);
   stage = 0;
-  mode = "playing";
+  noteIdx = 0;
+  prevNote = null;
+  score = 0;
+  combo = 0;
+  maxCombo = 0;
+  mistakes = 0;
+  playTime = 0;
   holdTime = 0;
   missTime = 0;
   wrongTime = 0;
   wrongShown = false;
   recentFreqs = [];
+  mode = "playing";
 
-  // 지어 놓은 집과 소품을 모두 숨겨요
+  // 토끼 소품과 색종이를 치우고, 이번 레벨의 집을 준비해요 (처음엔 숨겨져 있음)
   document.querySelectorAll(".part.show").forEach((el) => el.classList.remove("show"));
-  // 색종이 치우기
   document.querySelectorAll(".confetti").forEach((el) => el.remove());
+  $("house").innerHTML = houseSVG(LEVELS[n].house);
   setHeroAnimation(null);
 
+  village.hidden = true;
+  showView(playView);
+  updateHud();
   showStage();
+  $("banner").innerHTML = "레벨 " + (n + 1) + "<small>" + LEVELS[n].name + " 짓기!</small>";
+  restartAnimation($("banner"), "show");
 }
 
-// 지금 스테이지의 음을 화면에 보여줘요
+// 레벨 설정대로 문제 5개를 만들어요. 같은 음이 연달아 나오지는 않아요.
+function makeMissions(info) {
+  if (info.notes) return info.notes;
+  const names = Object.keys(NOTES);
+  const list = [];
+  let last = null;
+  if (info.random === 1) {
+    // 한 음씩: 다섯 음이 모두 한 번씩 나오게 섞기
+    return shuffle(names).map((name) => [name]);
+  }
+  while (list.length < 5) {
+    let mission = [];
+    if (info.step) {
+      mission = names.slice();
+      const start = Math.floor(Math.random() * (names.length - info.step + 1));
+      mission = mission.slice(start, start + info.step);
+      if (Math.random() < 0.5) mission.reverse();
+      if (mission[0] === last) continue;
+    } else {
+      let before = last;
+      while (mission.length < info.random) {
+        const name = names[Math.floor(Math.random() * names.length)];
+        if (name !== before) { mission.push(name); before = name; }
+      }
+    }
+    last = mission[mission.length - 1];
+    list.push(mission);
+  }
+  return list;
+}
+
+function shuffle(array) {
+  const a = array.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// 새 문제 보여주기
 function showStage() {
-  const noteName = STAGE_ORDER[stage];
-  stageLabel.textContent = "스테이지 " + (stage + 1) + " / " + STAGE_ORDER.length;
+  noteIdx = 0;
+  stageLabel.textContent = "레벨 " + (level + 1) + " · " + (stage + 1) + " / " + missions.length;
+  $("targetCaption").textContent = missions[stage].length > 1 ? "차례대로 이어 불어 보세요" : "이 음을 불어 보세요";
+  showTarget();
+  setFeedback("음을 불어 보세요", "");
+}
+
+// 지금 불 음과 음 순서를 보여줘요
+function showTarget() {
+  const mission = missions[stage];
+  const noteName = mission[noteIdx];
   targetNoteEl.textContent = noteName;
   targetHanjaEl.textContent = NOTES[noteName] ? NOTES[noteName].hanja : "";
   restartAnimation(targetNoteEl, "pop");
-  setFeedback("음을 불어 보세요", "");
+  sequenceEl.textContent = "";
+  if (mission.length > 1) {
+    mission.forEach((name, i) => {
+      const chip = document.createElement("span");
+      chip.textContent = name;
+      chip.className = i < noteIdx ? "done" : i === noteIdx ? "now" : "";
+      sequenceEl.appendChild(chip);
+    });
+  }
   setGauge(0);
+}
+
+function updateHud() {
+  scoreLabel.textContent = score + "점";
+  comboLabel.hidden = combo < 2;
+  if (combo >= 2) {
+    comboLabel.textContent = "🔥 " + combo + "콤보";
+    restartAnimation(comboLabel, "pop");
+  }
 }
 
 // 왼쪽 패널에서 화면 하나만 보이게 해요
 function showView(view) {
-  [startView, playView, clearView].forEach((v) => (v.hidden = v !== view));
+  [startView, villageView, playView, clearView].forEach((v) => (v.hidden = v !== view));
 }
-
 // =====================================================================
 //  매 순간 실행되는 부분
 // =====================================================================
@@ -784,13 +1228,15 @@ function update(now) {
   if (mode === "playing") {
     judge(freq, noteName, dt);
   }
+  tickEffects(dt);
 
   requestAnimationFrame(update);
 }
 
 // 맞았는지 틀렸는지 판단해요
 function judge(freq, noteName, dt) {
-  const target = STAGE_ORDER[stage];
+  const target = missions[stage][noteIdx];
+  playTime += dt;
 
   if (noteName === target) {
     // ---- 맞는 음! 게이지를 채워요 ----
@@ -799,30 +1245,34 @@ function judge(freq, noteName, dt) {
     wrongTime = 0;
     wrongShown = false;
     setFeedback("좋아요! 그대로 쭉~ 🎶", "good");
+    heroBody.classList.remove("tilt");
+    heroBody.classList.add("work");   // 부는 동안 토끼가 망치질
 
     if (holdTime >= HOLD_SECONDS) {
-      passStage();
+      passNote();
       return;
     }
   } else {
     // ---- 맞는 음이 아님 ----
     // 아주 잠깐(0.25초) 끊기는 건 봐줘요. 더 길게 끊기면 게이지가 천천히 줄어요.
     missTime += dt;
+    if (missTime > 0.25) heroBody.classList.remove("work");
     if (missTime > 0.25) holdTime = Math.max(0, holdTime - dt * (HOLD_SECONDS / DRAIN_SECONDS));
 
-    if (freq === -1) {
-      // 조용할 때
+    if (freq === -1 || noteName === prevNote && prevNote !== null) {
+      // 조용하거나, 방금 통과한 음을 아직 불고 있을 때
       wrongTime = 0;
+      if (freq === -1 && missTime > 0.25) prevNote = null;
       if (missTime > 1) wrongShown = false;  // 1초 넘게 쉬면 새로 시작
       if (!wrongShown && missTime > 0.25) {
-        setFeedback(holdTime > 0 ? "조금만 더 불어 보세요!" : "음을 불어 보세요", "");
+        setFeedback(holdTime > 0 ? "조금만 더 불어 보세요!" : noteIdx > 0 ? "다음 음을 불어 보세요" : "음을 불어 보세요", "");
       }
     } else {
       // 다른 음을 내고 있을 때
       wrongTime += dt;
       if (wrongTime > WRONG_SECONDS && !wrongShown) {
         wrongShown = true;
-        showWrong();
+        showWrong(noteName !== null);
       }
     }
   }
@@ -831,50 +1281,206 @@ function judge(freq, noteName, dt) {
 }
 
 // 틀렸을 때: 안내 + 토끼 갸우뚱 + 물음표
-function showWrong() {
+// 분명히 다른 음일 때만(counted) 틀린 횟수로 세요. 삑 소리나 주변 소음은 세지 않아요.
+function showWrong(counted) {
+  if (counted) {
+    mistakes++;
+    combo = 0;
+    updateHud();
+  }
   setFeedback("다시 불어 보세요 🤔", "wrong");
   setHeroAnimation("tilt");
   restartAnimation(questionMark, "show");
+  restartAnimation($("flash"), "show");
 }
 
-// 스테이지 통과!
+// 음 하나 통과!
+function passNote() {
+  combo++;
+  maxCombo = Math.max(maxCombo, combo);
+  const gained = 100 + Math.min(combo - 1, 10) * 20;   // 콤보가 이어질수록 보너스
+  score += gained;
+  updateHud();
+  noteEffect(gained);
+
+  prevNote = missions[stage][noteIdx];
+  holdTime = 0;
+  missTime = 0;
+  wrongTime = 0;
+  wrongShown = false;
+  noteIdx++;
+  if (noteIdx >= missions[stage].length) {
+    passStage();
+  } else {
+    showTarget();
+    setFeedback("좋아요! 다음 음! 🎶", "good");
+  }
+}
+
+// 문제 하나 통과!
 function passStage() {
   mode = "success";
-  holdTime = 0;
+  sequenceEl.querySelectorAll("span").forEach((chip) => (chip.className = "done"));
   setGauge(1);
   setFeedback("성공! 🎉", "good");
   restartAnimation(successBubble, "show");
-  setHeroAnimation("hop");
+  setHeroAnimation("build");
 
   // 집 한 단계 + 캐릭터 소품 등장
   buildHouse(stage + 1);
+  buildEffect();
 
-  // 1.5초 뒤 다음 스테이지로
+  // 1.5초 뒤 다음 문제로 (그 사이에 마을로 나갔으면 취소)
+  const thisRun = runId;
   setTimeout(() => {
+    if (thisRun !== runId) return;
     stage++;
-    if (stage >= STAGE_ORDER.length) {
+    if (stage >= missions.length) {
       gameClear();
     } else {
       mode = "playing";
-      missTime = 0;
-      wrongTime = 0;
-      wrongShown = false;
       setHeroAnimation(null);
       showStage();
     }
   }, 1500);
 }
 
-// 모두 통과!
+// 레벨 클리어!
 function gameClear() {
   mode = "clear";
-  // 스테이지가 5개보다 적게 설정됐어도 집은 끝까지 완성해 줘요
+  // 문제가 5개보다 적게 설정됐어도 집은 끝까지 완성해 줘요
   for (let n = 1; n <= 5; n++) buildHouse(n, true);
   setHeroAnimation("jump");
   makeConfetti();
+  fireworks();
+
+  // 별 계산
+  const noteCount = missions.reduce((sum, mission) => sum + mission.length, 0);
+  const goodAim = mistakes <= STAR_MISTAKES;
+  const goodTime = playTime <= noteCount * STAR_SECONDS_PER_NOTE;
+  const stars = 1 + (goodAim ? 1 : 0) + (goodTime ? 1 : 0);
+
+  // 기록 저장 (전보다 좋을 때만 바뀌어요)
+  const oldBest = saved.best[level] || 0;
+  const firstAll = !LEVELS.every((_, i) => saved.stars[i] > 0);
+  saved.stars[level] = Math.max(saved.stars[level] || 0, stars);
+  saved.best[level] = Math.max(oldBest, score);
+  saveRecords();
+  const villageDone = firstAll && LEVELS.every((_, i) => saved.stars[i] > 0);
+
+  $("starRow").innerHTML = starsHTML(stars);
+  let tip = "완벽해요! 단소 실력 최고! 👏";
+  if (!goodAim && !goodTime) tip = "천천히 정확하게 불면 별이 늘어요!";
+  else if (!goodAim) tip = "덜 틀리면 별 3개!";
+  else if (!goodTime) tip = "조금만 더 빨리 불면 별 3개!";
+  $("clearInfo").innerHTML =
+    "<b>" + LEVELS[level].name + "</b> 완성! 🎉<br>" +
+    score + "점" + (oldBest && score > oldBest ? " · 새 기록! 🏆" : "") + " · 최고 " + maxCombo + "콤보<br>" +
+    "틀린 횟수 " + mistakes + "번 · " + Math.round(playTime) + "초<br>" +
+    (villageDone ? "토끼 마을을 모두 지었어요! 🏘️" : tip);
+  continueButton.textContent = level + 1 < LEVELS.length ? "다음 레벨 ▶" : "마을 보러 가기 🏘️";
   showView(clearView);
 }
 
+// =====================================================================
+//  집 그림 (data-stage = 몇 번째 문제를 통과하면 나타나는지)
+// =====================================================================
+const LINE = ' stroke="#8a6a5a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" ';
+const part = (n, svg) => '<g class="part" data-stage="' + n + '">' + svg + "</g>";
+const floor = (color) => '<rect x="178" y="276" width="194" height="20" rx="10" fill="' + color + '"' + LINE + "/>";
+const wall = (color) => '<rect x="194" y="176" width="162" height="104" rx="8" fill="' + color + '"' + LINE + "/>";
+const door = (color) => '<rect x="255" y="222" width="42" height="58" rx="16" fill="' + color + '"' + LINE + '/><circle cx="287" cy="254" r="3.5" fill="#ffe27a"' + LINE + "/>";
+const windows = (color) => [208, 310].map((x) =>
+  '<rect x="' + x + '" y="198" width="34" height="32" rx="7" fill="' + color + '"' + LINE + "/>" +
+  '<path d="M' + (x + 17) + ",198 v32 M" + x + ',214 h34" fill="none"' + LINE + "/>").join("");
+const flower = (x, y, color) => '<use href="#flower" x="' + x + '" y="' + y + '" style="color:' + color + '"/>';
+const flowers = flower(176, 262, "#ff9fb8") + flower(198, 266, "#ffd36e") + flower(352, 266, "#c3a6e8") + flower(374, 262, "#8fd3ff") + flower(152, 270, "#ffb38a");
+const smoke = [1, 2, 3].map((n) => '<circle class="smoke smoke-' + n + '" cx="336" cy="102" r="7" fill="#ffffff"/>').join("");
+const dots = (list, r, color) => list.map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + color + '"/>').join("");
+
+const HOUSES = {
+  // 분홍 지붕 집
+  pink: () =>
+    part(5, '<rect x="325" y="120" width="22" height="45" rx="4" fill="#d9a98a"' + LINE + '/><rect x="321" y="114" width="30" height="10" rx="4" fill="#c99478"' + LINE + "/>" + smoke) +
+    part(1, floor("#e3b98c")) + part(2, wall("#ffe7a8")) +
+    part(3, '<polygon points="178,188 275,110 372,188" fill="#ffa5b4"' + LINE + '/><circle cx="275" cy="155" r="11" fill="#fff4f6"' + LINE + "/>") +
+    part(4, door("#c3a6e8") + windows("#b9e6ff")) + part(5, flowers),
+
+  // 초가집: 볏짚 지붕, 장독대
+  straw: () =>
+    part(1, floor("#cdb79a")) +
+    part(2, wall("#efd9ae") + '<path d="M204,178 V278 M346,178 V278 M250,178 V278 M302,178 V278" stroke="#a87b52" stroke-width="7"/>') +
+    part(3, '<path d="M168,194 C172,140 222,110 275,110 C328,110 378,140 382,194 Q364,206 346,194 Q328,206 310,194 Q292,206 275,194 Q257,206 240,194 Q222,206 204,194 Q186,206 168,194 Z" fill="#ecc262"' + LINE + "/>" +
+      '<path d="M275,112 V190 M240,117 Q222,150 214,188 M310,117 Q328,150 336,188 M190,160 Q275,138 360,160" fill="none" stroke="#c9973a" stroke-width="3" stroke-linecap="round"/>') +
+    part(4, door("#c99a68") + windows("#fff8e6")) +
+    part(5, [[160, 282, 12], [374, 280, 14], [396, 284, 10]].map(([x, y, r]) =>
+      '<ellipse cx="' + x + '" cy="' + y + '" rx="' + r + '" ry="' + (r + 2) + '" fill="#8a5a44"' + LINE + '/><rect x="' + (x - r * 0.7) + '" y="' + (y - r - 6) + '" width="' + r * 1.4 + '" height="6" rx="3" fill="#a87258"' + LINE + "/>").join("") + flower(198, 266, "#ffd36e")),
+
+  // 버섯집
+  mushroom: () =>
+    part(1, floor("#b9a27e")) +
+    part(2, '<path d="M200,280 C212,245 210,205 202,174 H348 C340,205 338,245 350,280 Z" fill="#fff3dc"' + LINE + "/>") +
+    part(3, '<path d="M160,190 C158,92 392,92 390,190 Q275,214 160,190 Z" fill="#f26d6d"' + LINE + "/>" +
+      dots([[275, 135], [215, 160], [335, 160]], 14, "#fff6ee") + dots([[245, 180], [306, 180], [182, 182], [368, 182], [240, 124], [312, 124]], 7, "#fff6ee")) +
+    part(4, door("#a8d58a") + windows("#ffe9a8")) +
+    part(5, [[166, "#f7a25a"], [380, "#b78be0"]].map(([x, c]) =>
+      '<rect x="' + (x - 5) + '" y="270" width="10" height="22" rx="4" fill="#fff3dc"' + LINE + '/><path d="M' + (x - 17) + ",274 a17,16 0 0 1 34,0 z\" fill=\"" + c + '"' + LINE + "/>").join("") + flower(194, 266, "#ff9fb8") + flower(350, 266, "#8fd3ff")),
+
+  // 기와집: 끝이 올라간 검은 기와, 등불
+  tile: () =>
+    part(1, floor("#c9c4bb")) +
+    part(2, wall("#fffaf0") + '<path d="M200,178 V278 M350,178 V278 M248,178 V278 M304,178 V278 M198,186 H352" stroke="#9a5b3c" stroke-width="8"/>') +
+    part(3, '<path d="M152,170 Q196,172 212,128 H338 Q354,172 398,170 Q392,190 372,198 Q275,180 178,198 Q158,190 152,170 Z" fill="#5f6f86"' + LINE + "/>" +
+      '<path d="M232,134 L216,188 M254,134 L246,185 M275,134 V184 M296,134 L304,185 M318,134 L334,188" stroke="#465468" stroke-width="4" stroke-linecap="round"/>' +
+      '<rect x="204" y="118" width="142" height="13" rx="6" fill="#465468"' + LINE + "/>") +
+    part(4, '<rect x="253" y="216" width="46" height="64" rx="3" fill="#e9c48f"' + LINE + '/><path d="M276,216 V280 M253,236 H299 M253,256 H299 M264,216 V256 M288,216 V256" fill="none" stroke="#9a5b3c" stroke-width="2.5"/>' + windows("#fff1cf")) +
+    part(5, [182, 368].map((x) => '<path d="M' + x + ',194 v10" ' + LINE + '/><ellipse cx="' + x + '" cy="216" rx="10" ry="13" fill="#ff6f61"' + LINE + '/><path d="M' + x + ',229 v9" stroke="#ffd36e" stroke-width="4"/>').join("") + flowers),
+
+  // 과자집: 초콜릿과 생크림, 막대 사탕
+  cookie: () =>
+    part(1, floor("#f7c6d0")) +
+    part(2, wall("#dda56a") + dots([[206, 186], [250, 206], [300, 208], [348, 190], [215, 252], [240, 266], [312, 248], [340, 264], [275, 196]], 5, "#7a4a2f")) +
+    part(3, '<polygon points="178,188 275,106 372,188" fill="#8b5a3c"' + LINE + "/>" +
+      '<path d="M190,178 L275,106 L360,178 Q352,194 342,176 Q332,190 322,166 Q310,178 300,154 Q286,168 275,146 Q264,168 250,154 Q240,178 228,166 Q218,190 208,176 Q198,194 190,178 Z" fill="#ffffff"' + LINE + "/>" +
+      '<circle cx="275" cy="106" r="10" fill="#ff5f74"' + LINE + "/>") +
+    part(4, door("#7a4a2f") + windows("#ffc9e0")) +
+    part(5, [[162, "#ff8fab"], [386, "#7fd8b5"]].map(([x, c]) =>
+      '<path d="M' + x + ',292 V250" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/><circle cx="' + x + '" cy="238" r="17" fill="' + c + '"' + LINE + '/><path d="M' + x + ',238 q8,-9 10,2 q-2,12 -14,8 q-10,-8 0,-18" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>').join("") +
+      dots([[205, 290], [240, 288], [310, 288], [345, 290]], 5, "#ffd36e")),
+
+  // 얼음집: 눈 덮인 지붕, 고드름, 눈사람
+  ice: () =>
+    part(1, floor("#e8f6ff")) +
+    part(2, wall("#c4e8fb") + '<path d="M196,202 H354 M196,228 H354 M196,254 H354 M230,178 V202 M275,178 V202 M320,178 V202 M250,202 V228 M300,202 V228 M225,228 V254 M325,228 V254 M245,254 V278 M305,254 V278" stroke="#ffffff" stroke-width="3"/>') +
+    part(3, '<polygon points="196,184 206,184 201,206" fill="#a9dcf7"/><polygon points="232,184 242,184 237,200" fill="#a9dcf7"/><polygon points="308,184 318,184 313,202" fill="#a9dcf7"/><polygon points="344,184 354,184 349,208" fill="#a9dcf7"/>' +
+      '<path d="M172,190 C190,170 240,108 275,108 C310,108 360,170 378,190 Q275,180 172,190 Z" fill="#ffffff"' + LINE + '/><path d="M215,166 Q240,140 262,126" fill="none" stroke="#cfeaf8" stroke-width="6" stroke-linecap="round"/>') +
+    part(4, door("#6fb7e0") + windows("#fff3b8")) +
+    part(5, '<circle cx="384" cy="278" r="17" fill="#ffffff"' + LINE + '/><circle cx="384" cy="252" r="12" fill="#ffffff"' + LINE + "/>" +
+      dots([[380, 250], [388, 250], [384, 274], [384, 283]], 1.8, "#4a3b35") + '<path d="M384,254 l9,2 l-9,2 z" fill="#ff9a4d"/><path d="M374,263 h20" stroke="#ff6f7f" stroke-width="5" stroke-linecap="round"/><path d="M376,241 h16 M379,240 v-9 h10 v9" fill="#5f6f86"' + LINE + "/>" +
+      dots([[165, 130], [185, 105], [365, 120], [390, 160], [160, 200]], 4, "#ffffff")),
+
+  // 로켓집
+  rocket: () =>
+    part(5, '<path d="M244,284 Q250,304 258,286 Q266,314 275,288 Q284,314 292,286 Q300,304 306,284 Z" fill="#ffb03a" stroke="#ff7a3a" stroke-width="3"/>' +
+      '<polygon points="216,214 176,286 216,280" fill="#ff6f7f"' + LINE + '/><polygon points="334,214 374,286 334,280" fill="#ff6f7f"' + LINE + "/>") +
+    part(1, '<rect x="222" y="270" width="106" height="17" rx="6" fill="#8894a6"' + LINE + "/>") +
+    part(2, '<path d="M224,274 Q200,222 218,170 H332 Q350,222 326,274 Z" fill="#f2f5fa"' + LINE + "/>") +
+    part(3, '<path d="M214,176 C222,136 250,102 275,86 C300,102 328,136 336,176 Q275,188 214,176 Z" fill="#ff6f7f"' + LINE + '/><circle cx="275" cy="86" r="6" fill="#ffd36e"' + LINE + "/>") +
+    part(4, door("#6fb7e0") + [238, 312].map((x) => '<circle cx="' + x + '" cy="208" r="13" fill="#b9e6ff"' + LINE + "/>").join("") + '<circle cx="275" cy="202" r="11" fill="#fff3b8"' + LINE + "/>") +
+    part(5, [[170, 130], [380, 110], [392, 190], [160, 210]].map(([x, y]) => '<path d="M' + x + "," + y + ' l3,-9 l3,9 l9,3 l-9,3 l-3,9 l-3,-9 l-9,-3 z" fill="#ffd93b"/>').join("")),
+
+  // 토끼 성: 탑과 깃발
+  castle: () =>
+    part(5, [[202, 108], [275, 92], [348, 108]].map(([x, y]) => '<path d="M' + x + "," + y + ' v-20" ' + LINE + '/><path d="M' + x + "," + (y - 20) + ' l18,6 l-18,6 z" fill="#ff8fab"' + LINE + "/>").join("")) +
+    part(1, floor("#b8b2cc")) +
+    part(2, '<rect x="252" y="134" width="46" height="60" fill="#ded8f0"' + LINE + '/><rect x="214" y="186" width="122" height="94" fill="#e8e3f6"' + LINE + "/>" +
+      '<path d="M214,190 v-14 h15 v8 h15 v-8 h15 v8 h32 v-8 h15 v8 h15 v-8 h15 v14 z" fill="#e8e3f6"' + LINE + '/><rect x="184" y="150" width="37" height="130" rx="3" fill="#d3cbea"' + LINE + '/><rect x="329" y="150" width="37" height="130" rx="3" fill="#d3cbea"' + LINE + "/>") +
+    part(3, '<polygon points="177,154 202,106 228,154" fill="#8f7fd1"' + LINE + '/><polygon points="322,154 348,106 373,154" fill="#8f7fd1"' + LINE + '/><polygon points="245,138 275,90 305,138" fill="#ff8fab"' + LINE + "/>") +
+    part(4, '<path d="M251,280 V240 a24,24 0 0 1 48,0 V280 Z" fill="#a87258"' + LINE + '/><path d="M275,218 V280" ' + LINE + "/>" +
+      [[202, 190], [348, 190], [275, 162]].map(([x, y]) => '<path d="M' + (x - 8) + "," + (y + 14) + " V" + y + ' a8,8 0 0 1 16,0 v14 z" fill="#fff3b8"' + LINE + "/>").join("")) +
+    part(5, flowers),
+};
+const houseSVG = (name) => (HOUSES[name] || HOUSES.pink)();
 // =====================================================================
 //  그림 효과
 // =====================================================================
@@ -895,30 +1501,284 @@ function buildHouse(n, quiet) {
   if (parts.length === 0 && !quiet) sparkleAt(heroBody);
 }
 
-// 어떤 그림 조각 주변에 반짝이 별을 뿌려요
+// 어떤 그림 조각 주변에 반짝이 별을 뿌려요 (조각이 땅에 떨어진 순간에 맞춰서)
 function sparkleAt(el) {
-  const sceneBox = scene.getBoundingClientRect();
-  const box = el.getBoundingClientRect();
-  const cx = box.left + box.width / 2 - sceneBox.left;
-  const cy = box.top + box.height / 2 - sceneBox.top;
-  const stars = ["★", "✦", "★", "✧"];
+  later(340, () => {
+    const box = el.getBoundingClientRect();
+    burst(box.left + box.width / 2, box.top + box.height / 2, 9, { shape: "star", speed: 190, size: 9, gravity: 120 });
+  });
+}
 
-  for (let i = 0; i < 8; i++) {
-    const star = document.createElement("span");
-    star.className = "sparkle";
-    star.textContent = stars[i % stars.length];
-    const angle = (Math.PI * 2 * i) / 8;
-    const dist = 50 + Math.random() * 40;
-    star.style.left = cx + "px";
-    star.style.top = cy + "px";
-    star.style.fontSize = 16 + Math.random() * 16 + "px";
-    star.style.setProperty("--dx", Math.cos(angle) * dist + "px");
-    star.style.setProperty("--dy", Math.sin(angle) * dist + "px");
-    scene.appendChild(star);
-    setTimeout(() => star.remove(), 1000);  // 다 반짝이면 지워요
+// =====================================================================
+//  2D 게임 효과: 작은 입자(별·불꽃·먼지·글자)를 투명한 그림판에 그려요
+// =====================================================================
+const fxCanvas = $("fx");
+const fx = fxCanvas.getContext("2d");
+const sceneSvg = $("sceneSvg");
+const RAINBOW = ["#ff8fab", "#ffd36e", "#7fd8b5", "#8fd3ff", "#c3a6e8", "#ffb38a"];
+const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;  // 움직임 줄이기 설정
+let particles = [];
+let fxRunning = false;
+let fxLast = 0;
+let fxQuality = 1;        // 기기가 느리면 자동으로 줄어들어요
+let noteTimer = 0, auraTimer = 0, ambientTimer = 0;
+let ambient = null;       // 지금 배경에 날리는 것 (눈, 꽃잎 등)
+
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+const amount = (n) => Math.round(n * FX_AMOUNT * fxQuality * (calm ? 0.3 : 1));
+
+// 레벨이 바뀌거나 마을로 나가면 취소되는 예약
+function later(ms, fn) {
+  const thisRun = runId;
+  setTimeout(() => { if (thisRun === runId) fn(); }, ms);
+}
+
+// 그림 속 좌표(가로 400, 세로 360)를 화면 좌표로 바꿔요
+function toScreen(x, y) {
+  const m = sceneSvg.getScreenCTM();
+  return { x: m.a * x + m.e, y: m.d * y + m.f, k: m.a };
+}
+
+function addParticle(p) {
+  if (FX_AMOUNT <= 0 || particles.length > 320) return;
+  particles.push(Object.assign({ vx: 0, vy: 0, gravity: 0, size: 6, age: 0, life: 0.8, rot: 0, spin: 0, grow: 0, color: "#fff", shape: "circle" }, p));
+  if (!fxRunning) {
+    fxRunning = true;
+    fxLast = performance.now();
+    requestAnimationFrame(drawEffects);
   }
 }
 
+// 한 점에서 사방으로 팡!
+function burst(x, y, count, o) {
+  for (let i = 0; i < amount(count); i++) {
+    const angle = o.up ? rand(-Math.PI * 0.95, -Math.PI * 0.05) : rand(0, Math.PI * 2);
+    const speed = rand(0.35, 1) * o.speed;
+    addParticle({
+      x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+      gravity: o.gravity || 0, size: rand(0.5, 1) * o.size, life: rand(0.6, 1) * (o.life || 0.8),
+      color: pick(o.colors || RAINBOW), shape: o.shape || "circle", spin: rand(-6, 6), grow: o.grow || 0, clip: o.clip,
+    });
+  }
+}
+
+function popText(x, y, text, color, size) {
+  addParticle({ x, y, vy: -65, life: 1, text, color, size, shape: "text" });
+}
+
+function shakeScene(big) {
+  if (calm || FX_AMOUNT <= 0) return;
+  scene.classList.remove("shake", "shake-big");
+  restartAnimation(scene, big ? "shake-big" : "shake");
+}
+
+// 음 하나 통과: 글자에서 빛 구슬이 나와 집으로 날아가고, 점수가 튀어 올라요
+function noteEffect(gained) {
+  const from = targetNoteEl.getBoundingClientRect();
+  const x = from.left + from.width / 2, y = from.top + from.height / 2;
+  const goal = toScreen(275, 215);
+  addParticle({ x, y, size: 26, grow: 260, life: 0.45, color: "#ffd36e", shape: "ring" });
+  burst(x, y, 12, { shape: "star", speed: 260, size: 11, gravity: 200 });
+  for (let i = 0; i < amount(8); i++) {
+    addParticle({
+      shape: "orb", x, y, x0: x, y0: y, x1: goal.x + rand(-40, 40), y1: goal.y + rand(-30, 30),
+      cx: (x + goal.x) / 2 + rand(-120, 120), cy: Math.min(y, goal.y) - rand(20, 170),
+      size: rand(5, 9), life: rand(0.45, 0.75), color: pick(RAINBOW),
+    });
+  }
+  const top = toScreen(90, 118);
+  popText(top.x - 42 * top.k, top.y + 8, "+" + gained, "#ff6f91", 30);
+  const cheer = combo >= 10 ? ["완벽해!!", "#a66bff"] : combo >= 5 ? ["멋져요!", "#ff9a3c"] : combo >= 3 ? ["좋아요!", "#3fb489"] : null;
+  if (cheer) popText(top.x + 48 * top.k, top.y - 18, cheer[0], cheer[1], combo >= 10 ? 40 : 32);
+}
+
+// 문제 통과: 집 조각이 쿵 떨어지며 먼지, 이어서 토끼가 걸어가 뚝딱뚝딱
+function buildEffect() {
+  later(320, () => {
+    shakeScene(true);
+    [185, 230, 275, 320, 365].forEach((gx) => {
+      const g = toScreen(gx, 291);
+      burst(g.x, g.y, 4, { up: true, speed: 110, size: 15, life: 0.7, grow: 22, colors: ["#ffffff", "#f1e3cd", "#e6d3b5"] });
+    });
+  });
+  [60, 190, 1180, 1330].forEach((ms) => later(ms, () => {     // 걸을 때 발밑 먼지
+    const f = toScreen(ms < 600 ? 80 : 120, 291);
+    burst(f.x, f.y, 3, { up: true, speed: 50, size: 9, life: 0.5, grow: 14, colors: ["#ffffff", "#efe2cc"] });
+  }));
+  [520, 820, 1080].forEach((ms, i) => later(ms, () => {       // 망치가 닿는 순간
+    const h = toScreen(182, 212);
+    shakeScene(false);
+    addParticle({ x: h.x, y: h.y, size: 8, grow: 170, life: 0.25, color: "#fff3b0", shape: "ring" });
+    burst(h.x, h.y, 10, { shape: "spark", speed: 330, size: 13, gravity: 500, life: 0.45, colors: ["#ffd93b", "#ffb03a", "#ffffff"] });
+    popText(h.x + (i - 1) * 26, h.y - 26 - i * 8, ["뚝!", "딱!", "쿵!"][i], "#ff9a3c", 27);
+  }));
+}
+
+// 레벨 클리어: 불꽃놀이
+function fireworks() {
+  shakeScene(true);
+  for (let i = 0; i < 9; i++) {
+    later(150 + i * 380, () => {
+      const box = scene.getBoundingClientRect();
+      const x = box.left + rand(0.12, 0.88) * box.width, y = box.top + rand(0.08, 0.45) * box.height;
+      const color = pick(RAINBOW);
+      addParticle({ x, y, size: 10, grow: 260, life: 0.4, color: "#ffffff", shape: "ring", clip: true });
+      burst(x, y, 26, { speed: 240, size: 6, gravity: 130, life: 1.2, colors: [color, color, "#ffffff"], clip: true });
+      burst(x, y, 6, { shape: "star", speed: 150, size: 12, gravity: 90, life: 1.2, colors: [color, "#ffd93b"], clip: true });
+    });
+  }
+}
+
+// 레벨마다 다른 배경 분위기
+const DAY = { top: "#bfe7ff", bottom: "#eefaff", sun: "#ffe27a", hill: "#d3efc9", ground: "#bfe8ad", grass: "#cdeebd" };
+const THEMES = {
+  pink:     { ...DAY, fly: { shape: "petal", colors: ["#ffb3c9", "#ffd6e2"] } },
+  straw:    { top: "#ffd9a0", bottom: "#fff4d9", sun: "#ff9f5a", hill: "#edd08c", ground: "#dfc978", grass: "#ecdb93", fly: { shape: "petal", colors: ["#e8913f", "#d8622f", "#f0b849"] } },
+  mushroom: { top: "#b9ecd4", bottom: "#f0fbe6", sun: "#fff0a0", hill: "#a9d9a4", ground: "#93cc88", grass: "#aadc9c", fly: { shape: "glow", colors: ["#f7ff9a", "#ffffff"], up: true } },
+  tile:     { top: "#8f86d8", bottom: "#ffc3a8", sun: "#ff8a6b", hill: "#a990c4", ground: "#93b98a", grass: "#a8c99b", fly: { shape: "petal", colors: ["#ffc9d8", "#ffffff"] } },
+  cookie:   { top: "#ffc4de", bottom: "#fff1f6", sun: "#fff3b0", hill: "#e3c4f2", ground: "#f7c9a8", grass: "#ffdcc2", fly: { shape: "circle", colors: RAINBOW } },
+  ice:      { top: "#a8cdf0", bottom: "#eff8ff", sun: "#ffffff", hill: "#d5e8f8", ground: "#f4faff", grass: "#ffffff", fly: { shape: "circle", colors: ["#ffffff"], many: true } },
+  rocket:   { top: "#1f2259", bottom: "#6a5bb0", sun: "#fff6cf", hill: "#4a4490", ground: "#7c74b8", grass: "#948cce", fly: { shape: "star", colors: ["#fff6b0", "#ffffff", "#bcd8ff"], twinkle: true } },
+  castle:   { top: "#7f9cf0", bottom: "#ffd9ec", sun: "#ffe9a0", hill: "#c0b3ea", ground: "#a9dba4", grass: "#bfe8b6", fly: { shape: "star", colors: ["#ffe27a", "#ffffff", "#ffb3d1"], twinkle: true } },
+};
+function applyTheme(name) {
+  const theme = THEMES[name] || THEMES.pink;
+  const set = (key, value) => scene.style.setProperty(key, value);
+  set("--sky-top", theme.top); set("--sky-bottom", theme.bottom); set("--sun", theme.sun);
+  set("--hill", theme.hill); set("--ground", theme.ground); set("--grass", theme.grass);
+  ambient = theme.fly;
+}
+
+// 계속 나오는 효과: 부는 동안 음표, 콤보 불꽃, 배경에 날리는 것
+function tickEffects(dt) {
+  const working = mode === "playing" && heroBody.classList.contains("work");
+  gaugeFill.parentElement.classList.toggle("charging", working);
+  if (mode !== "playing" && mode !== "success" && mode !== "clear") return;
+
+  noteTimer += dt;
+  if (working && noteTimer > 0.07) {
+    noteTimer = 0;
+    const r = toScreen(rand(70, 115), 175);
+    addParticle({ x: r.x, y: r.y, vx: rand(-50, 80), vy: rand(-170, -90), life: 0.9, size: rand(20, 30), text: pick(["♪", "♫", "♬"]), color: pick(RAINBOW), shape: "text", wave: 60 });
+  }
+
+  // 5콤보부터 토끼 발밑에서 불꽃이 피어올라요. 10콤보부터는 무지개색!
+  auraTimer += dt;
+  if (combo >= 5 && mode === "playing" && auraTimer > 0.045 / Math.max(0.3, fxQuality)) {
+    auraTimer = 0;
+    const a = toScreen(90 + rand(-38, 38), 288);
+    addParticle({ x: a.x, y: a.y, vx: rand(-12, 12), vy: rand(-150, -70), life: rand(0.4, 0.75), size: rand(7, 13), grow: -10, color: pick(combo >= 10 ? RAINBOW : ["#ff7a3a", "#ffb03a", "#ffe27a"]), glow: true });
+  }
+
+  ambientTimer += dt;
+  if (ambient && !calm && ambientTimer > (ambient.many ? 0.07 : 0.28) / Math.max(0.3, fxQuality)) {
+    ambientTimer = 0;
+    const box = scene.getBoundingClientRect();
+    const x = box.left + rand(0, 1) * box.width;
+    const base = { x, clip: true, color: pick(ambient.colors), shape: ambient.shape, spin: rand(-2, 2), wave: 25 };
+    if (ambient.twinkle) addParticle({ ...base, y: box.top + rand(0, 0.55) * box.height, life: 1.8, size: rand(3, 8), wave: 0, fadeIn: true });
+    else if (ambient.up) addParticle({ ...base, y: box.top + rand(0.4, 0.95) * box.height, vy: rand(-28, -10), life: 3, size: rand(4, 7), shape: "circle", glow: true, fadeIn: true });
+    else addParticle({ ...base, y: box.top - 10, vx: rand(-25, 25), vy: rand(45, 95), life: 9, size: rand(3, 7) });
+  }
+}
+
+function clearEffects() {
+  particles = [];
+  scene.classList.remove("shake", "shake-big");
+  $("banner").classList.remove("show");
+}
+
+function starPath(r) {
+  fx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = (Math.PI * i) / 5 - Math.PI / 2, d = i % 2 ? r * 0.45 : r;
+    fx.lineTo(Math.cos(a) * d, Math.sin(a) * d);
+  }
+  fx.closePath();
+}
+
+function drawEffects(now) {
+  const real = (now - fxLast) / 1000;
+  const dt = Math.max(0, Math.min(real, 0.05));
+  fxLast = now;
+  // 화면이 느려지면 효과를 줄이고, 여유가 생기면 다시 늘려요
+  if (real > 0.034) fxQuality = Math.max(0.3, fxQuality - 0.02);
+  else fxQuality = Math.min(1, fxQuality + 0.002);
+
+  const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+  const w = Math.round(window.innerWidth * ratio), h = Math.round(window.innerHeight * ratio);
+  if (fxCanvas.width !== w || fxCanvas.height !== h) { fxCanvas.width = w; fxCanvas.height = h; }
+  fx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  fx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+  const box = scene.getBoundingClientRect();
+  particles = particles.filter((p) => (p.age += dt) < p.life && !(p.clip && p.y > box.bottom + 20));
+  // 배경에 날리는 것은 게임 장면 안에만 그려요
+  fx.save();
+  fx.beginPath();
+  fx.rect(box.left, box.top, box.width, box.height);
+  fx.clip();
+  particles.forEach((p) => p.clip && drawParticle(p, dt));
+  fx.restore();
+  particles.forEach((p) => p.clip || drawParticle(p, dt));
+
+  if (particles.length) requestAnimationFrame(drawEffects);
+  else fxRunning = false;
+}
+
+function drawParticle(p, dt) {
+  const t = p.age / p.life;
+  if (p.shape === "orb") {
+    // 빛 구슬: 곡선을 그리며 날아가고 꼬리를 남겨요
+    for (let i = 0; i < 4; i++) {
+      const s = Math.max(0, t - i * 0.045), e = s * s, u = 1 - e;
+      fx.globalAlpha = 0.9 - i * 0.22;
+      fx.fillStyle = i ? p.color : "#ffffff";
+      fx.beginPath();
+      fx.arc(u * u * p.x0 + 2 * u * e * p.cx + e * e * p.x1, u * u * p.y0 + 2 * u * e * p.cy + e * e * p.y1, p.size * (1 - i * 0.18), 0, 7);
+      fx.fill();
+    }
+    fx.globalAlpha = 1;
+    return;
+  }
+  p.vy += p.gravity * dt;
+  p.x += (p.vx + (p.wave ? Math.sin(p.age * 4 + p.life * 9) * p.wave : 0)) * dt;
+  p.y += p.vy * dt;
+  p.rot += p.spin * dt;
+  p.size = Math.max(0.5, p.size + p.grow * dt);
+
+  fx.save();
+  fx.globalAlpha = p.fadeIn ? Math.sin(Math.PI * t) : Math.min(1, (1 - t) * 2.2);
+  fx.translate(p.x, p.y);
+  fx.fillStyle = fx.strokeStyle = p.color;
+  if (p.shape === "text") {
+    const pop = t < 0.12 ? 0.4 + (t / 0.12) * 0.85 : Math.max(1, 1.25 - (t - 0.12) * 2);
+    fx.scale(pop, pop);
+    fx.font = p.size + 'px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+    fx.textAlign = "center";
+    fx.lineJoin = "round";
+    fx.lineWidth = p.size / 5;
+    fx.strokeStyle = "#ffffff";
+    fx.strokeText(p.text, 0, 0);
+    fx.fillText(p.text, 0, 0);
+  } else if (p.shape === "ring") {
+    fx.lineWidth = 7 * (1 - t) + 1;
+    fx.beginPath(); fx.arc(0, 0, p.size, 0, 7); fx.stroke();
+  } else if (p.shape === "spark") {
+    fx.rotate(Math.atan2(p.vy, p.vx));
+    fx.fillRect(-p.size, -1.7, p.size * 2, 3.4);
+  } else if (p.shape === "star") {
+    fx.rotate(p.rot); starPath(p.size); fx.fill();
+  } else if (p.shape === "petal") {
+    fx.rotate(p.rot + p.age);
+    fx.beginPath(); fx.ellipse(0, 0, p.size * 1.3, p.size * 0.7, 0, 0, 7); fx.fill();
+  } else {
+    if (p.glow) { const a = fx.globalAlpha; fx.globalAlpha = a * 0.3; fx.beginPath(); fx.arc(0, 0, p.size * 2, 0, 7); fx.fill(); fx.globalAlpha = a; }
+    fx.beginPath(); fx.arc(0, 0, p.size, 0, 7); fx.fill();
+  }
+  fx.restore();
+}
 // 클리어 때 색종이를 흩날려요
 function makeConfetti() {
   const colors = ["#ff8fab", "#ffd36e", "#7fd8b5", "#8fd3ff", "#c3a6e8", "#ffb38a"];
@@ -933,15 +1793,17 @@ function makeConfetti() {
   }
 }
 
-// 토끼 동작 바꾸기: "tilt"(갸우뚱), "hop"(폴짝), "jump"(계속 점프), null(평소)
+// 토끼 동작 바꾸기: "tilt"(갸우뚱), "build"(걸어가서 망치질), "jump"(계속 점프), null(평소)
 function setHeroAnimation(name) {
-  heroBody.classList.remove("tilt", "hop", "jump");
+  heroBody.classList.remove("tilt", "work", "build", "jump");
+  heroMove.classList.remove("build");
   if (name) restartAnimation(heroBody, name);
+  if (name === "build") restartAnimation(heroMove, "build");
 }
 
-// 갸우뚱·폴짝이 끝나면 다시 평소(숨쉬기) 동작으로 돌아가요
+// 갸우뚱이 끝나면 다시 평소(숨쉬기) 동작으로 돌아가요
 heroBody.addEventListener("animationend", (event) => {
-  if (event.target === heroBody) heroBody.classList.remove("tilt", "hop");
+  if (event.target === heroBody) heroBody.classList.remove("tilt");
 });
 
 // 같은 애니메이션을 다시 처음부터 재생하는 요령: 뺐다가 → 한 박자 쉬고 → 다시 붙이기
