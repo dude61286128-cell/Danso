@@ -175,7 +175,8 @@ h1 {
 .target-note.pop { animation: pop 0.6s cubic-bezier(.3, 1.6, .5, 1); }
 
 .target-hanja {
-  font-size: clamp(18px, 3vmin, 26px);
+  font-size: clamp(48px, 11vmin, 110px);   /* 한자(율명) 크기 */
+  line-height: 1.2;
   color: #c0aaa0;
   margin-bottom: 12px;
 }
@@ -386,7 +387,7 @@ h1 {
       <div id="startView" class="view">
         <h1>단소로 집 짓기 🏠</h1>
         <p class="desc">토끼가 집을 지을 수 있게 도와주세요!<br>
-          화면에 나온 음을 <b>1초 동안 길게</b> 불면<br>집이 한 칸씩 지어져요.</p>
+          화면에 나온 음을 <b>짧게라도 정확히</b> 불면<br>집이 한 칸씩 지어져요.</p>
         <button id="startButton" class="big-button">시작하기 🎵</button>
         <p id="errorMessage" class="error"></p>
       </div>
@@ -401,7 +402,7 @@ h1 {
         <!-- 맞는 음을 유지하면 채워지는 게이지 -->
         <div class="gauge"><div id="gaugeFill" class="gauge-fill"></div></div>
 
-        <div id="feedback" class="feedback">음을 길게 불어 보세요</div>
+        <div id="feedback" class="feedback">음을 불어 보세요</div>
 
         <!-- 지금 내고 있는 음과 주파수 (작게) -->
         <div id="nowPlaying" class="now-playing">지금 소리: - · 0 Hz</div>
@@ -617,7 +618,12 @@ const NOTES = {
 const STAGE_ORDER = ["중", "임", "무", "황", "태"];
 
 // [3] 맞는 음을 몇 초 동안 유지해야 통과할지
-const HOLD_SECONDS = 1.0;
+//     (0.3 = 아주 짧게. 우연히 통과되는 일이 많으면 0.5 정도로 키우세요)
+const HOLD_SECONDS = 0.3;
+
+// [3-1] 소리가 끊기면 다 채운 게이지가 몇 초에 걸쳐 천천히 비워질지
+//       (클수록 짧게 여러 번 끊어 불어도 통과하기 쉬워요)
+const DRAIN_SECONDS = 3.0;
 
 // [4] 틀린 음을 몇 초 동안 내면 "다시 불어 보세요"를 보여줄지
 const WRONG_SECONDS = 0.5;
@@ -656,7 +662,7 @@ let loopStarted = false;  // 반복 실행이 이미 시작됐는지
 
 let stage = 0;            // 지금 스테이지 번호 (0부터 시작 → 화면엔 1로 표시)
 let mode = "ready";       // "ready"(시작 전) / "playing"(게임 중) / "success"(성공 연출 중) / "clear"(끝)
-let holdTime = 0;         // 맞는 음을 유지한 시간(초)
+let holdTime = 0;         // 맞는 음을 낸 시간을 모은 값(초)
 let missTime = 0;         // 맞는 음이 끊긴 시간(초)
 let wrongTime = 0;        // 틀린 음을 낸 시간(초)
 let wrongShown = false;   // "다시 불어 보세요"를 이미 보여줬는지
@@ -745,7 +751,7 @@ function showStage() {
   targetNoteEl.textContent = noteName;
   targetHanjaEl.textContent = NOTES[noteName] ? NOTES[noteName].hanja : "";
   restartAnimation(targetNoteEl, "pop");
-  setFeedback("음을 길게 불어 보세요", "");
+  setFeedback("음을 불어 보세요", "");
   setGauge(0);
 }
 
@@ -800,15 +806,17 @@ function judge(freq, noteName, dt) {
     }
   } else {
     // ---- 맞는 음이 아님 ----
-    // 아주 잠깐(0.25초) 끊기는 건 봐줘요. 더 길게 끊기면 게이지가 처음으로.
+    // 아주 잠깐(0.25초) 끊기는 건 봐줘요. 더 길게 끊기면 게이지가 천천히 줄어요.
     missTime += dt;
-    if (missTime > 0.25) holdTime = 0;
+    if (missTime > 0.25) holdTime = Math.max(0, holdTime - dt * (HOLD_SECONDS / DRAIN_SECONDS));
 
     if (freq === -1) {
       // 조용할 때
       wrongTime = 0;
       if (missTime > 1) wrongShown = false;  // 1초 넘게 쉬면 새로 시작
-      if (!wrongShown && holdTime === 0) setFeedback("음을 길게 불어 보세요", "");
+      if (!wrongShown && missTime > 0.25) {
+        setFeedback(holdTime > 0 ? "조금만 더 불어 보세요!" : "음을 불어 보세요", "");
+      }
     } else {
       // 다른 음을 내고 있을 때
       wrongTime += dt;
