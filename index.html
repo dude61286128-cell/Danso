@@ -187,6 +187,12 @@ h1 {
 }
 .sequence .now  { background: var(--pink); border-color: var(--pink); color: #fff; }
 .sequence .done { background: var(--mint); border-color: var(--mint); color: #fff; }
+.sequence { flex-wrap: wrap; max-width: 100%; }
+.sequence .cell { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.sequence small { font-size: 15px; color: #a08d84; min-height: 1.1em; }
+.sequence .cell.now-cell small { color: #d9486b; font-weight: bold; }
+.sequence.long { gap: 4px 3px; }
+.sequence.long span { width: 34px; height: 34px; line-height: 32px; font-size: 17px; }
 
 .text-button {
   font-family: inherit; font-size: 17px; color: #8a7468;
@@ -944,6 +950,19 @@ const LEVELS = [
   { name: "토끼 성",      house: "castle",   how: "짧은 가락 5음", wolf: 14,
     notes: [["중","임","무","임","중"], ["태","황","무","황","태"], ["중","무","황","무","중"],
             ["무","황","태","황","무"], ["태","황","무","임","중"]] },
+
+  // ----- 노래 미션: 악보를 따라 불며 집 짓기 -----
+  //   lyrics : notes와 같은 모양으로 음마다 가사를 적어요. 앞 글자를 길게 끄는 음은 "~"
+  //   open   : true면 앞 레벨을 안 깨도 처음부터 열려 있어요
+  //   ※ 아리랑 첫 줄(아리랑 아리랑 아라리요)을 단소 5음에 맞게 옮긴 쉬운 악보예요.
+  //     교과서 악보와 다르면 notes와 lyrics를 고쳐 주세요.
+  { name: "아리랑 정자", house: "pavilion", how: "🎵 아리랑 따라 불기", open: true,
+    notes:  [["중","임","중","임"], ["무","황","무","황"], ["태","황","무","임","무","임"],
+             ["중","임","중","임","무","황","무","황"],
+             ["중","임","중","임","무","황","무","황","태","황","무","임","무","임"]],
+    lyrics: [["아","리","랑","~"], ["아","리","랑","~"], ["아","라","리","~","요","~"],
+             ["아","리","랑","~","아","리","랑","~"],
+             ["아","리","랑","~","아","리","랑","~","아","라","리","~","요","~"]] },
 ];
 
 // [2-1] true로 바꾸면 모든 레벨이 처음부터 열려요 (시범 보일 때 편해요)
@@ -1134,7 +1153,7 @@ function saveRecords() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(saved)); } catch (error) { /* 무시 */ }
 }
 
-const isOpen = (n) => UNLOCK_ALL || n === 0 || saved.stars[n - 1] > 0;
+const isOpen = (n) => UNLOCK_ALL || n === 0 || LEVELS[n].open || saved.stars[n - 1] > 0;
 
 // 다음에 도전할 레벨 (아직 못 깬 첫 레벨, 다 깼으면 별이 모자란 레벨)
 function nextLevel() {
@@ -1275,7 +1294,8 @@ function showStage() {
   noteIdx = 0;
   stageScores[stage] = score;
   stageLabel.textContent = "레벨 " + (level + 1) + " · " + (stage + 1) + " / " + missions.length;
-  $("targetCaption").textContent = missions[stage].length > 1 ? "차례대로 이어 불어 보세요" : "이 음을 불어 보세요";
+  $("targetCaption").textContent = LEVELS[level].lyrics ? "악보를 따라 불어 보세요 🎵" :
+    missions[stage].length > 1 ? "차례대로 이어 불어 보세요" : "이 음을 불어 보세요";
   showTarget();
   setFeedback("음을 불어 보세요", "");
 }
@@ -1288,12 +1308,24 @@ function showTarget() {
   targetHanjaEl.textContent = NOTES[noteName] ? NOTES[noteName].hanja : "";
   restartAnimation(targetNoteEl, "pop");
   sequenceEl.textContent = "";
+  // 노래 미션이면 음 아래에 가사도 보여줘요
+  const lyrics = LEVELS[level].lyrics ? LEVELS[level].lyrics[stage] : null;
+  sequenceEl.classList.toggle("song", !!lyrics);
+  sequenceEl.classList.toggle("long", mission.length > 6);   // 음이 많으면 작게, 여러 줄로
   if (mission.length > 1) {
     mission.forEach((name, i) => {
+      const cell = document.createElement("div");
+      cell.className = "cell" + (i === noteIdx ? " now-cell" : "");
       const chip = document.createElement("span");
       chip.textContent = name;
       chip.className = i < noteIdx ? "done" : i === noteIdx ? "now" : "";
-      sequenceEl.appendChild(chip);
+      cell.appendChild(chip);
+      if (lyrics) {
+        const word = document.createElement("small");
+        word.textContent = lyrics[i] || "";
+        cell.appendChild(word);
+      }
+      sequenceEl.appendChild(cell);
     });
   }
   setGauge(0);
@@ -1694,6 +1726,25 @@ const HOUSES = {
     part(4, '<path d="M251,280 V240 a24,24 0 0 1 48,0 V280 Z" fill="#a87258"' + LINE + '/><path d="M275,218 V280" ' + LINE + "/>" +
       [[202, 190], [348, 190], [275, 162]].map(([x, y]) => '<path d="M' + (x - 8) + "," + (y + 14) + " V" + y + ' a8,8 0 0 1 16,0 v14 z" fill="#fff3b8"' + LINE + "/>").join("")) +
     part(5, flowers),
+
+  // 아리랑 정자: 돌 기단, 붉은 기둥, 단청 지붕, "아리랑" 현판, 진달래
+  pavilion: () =>
+    part(1, '<rect x="172" y="266" width="206" height="26" rx="6" fill="#cfc6b8"' + LINE + '/><path d="M172,279 H378 M224,266 V292 M275,266 V292 M326,266 V292" stroke="#b3a996" stroke-width="2.5"/>' +
+      '<rect x="248" y="290" width="54" height="8" rx="3" fill="#bdb3a2"' + LINE + "/>") +
+    part(2, [204, 248, 302, 346].map((x) => '<rect x="' + (x - 6) + '" y="180" width="12" height="88" rx="3" fill="#d9534f"' + LINE + "/>").join("") +
+      '<rect x="196" y="238" width="158" height="7" rx="3" fill="#a8664a"' + LINE + '/><path d="M210,245 V266 M226,245 V266 M262,245 V266 M288,245 V266 M318,245 V266 M334,245 V266" stroke="#a8664a" stroke-width="3"/>') +
+    part(3, '<path d="M146,172 Q192,176 210,132 H340 Q358,176 404,172 Q398,192 378,198 Q275,182 172,198 Q152,192 146,172 Z" fill="#3f8f7d"' + LINE + "/>" +
+      '<path d="M178,196 Q275,180 372,196" fill="none" stroke="#d9534f" stroke-width="5"/>' +
+      '<rect x="204" y="120" width="142" height="14" rx="6" fill="#2f6f62"' + LINE + "/>" +
+      dots([[220, 162], [250, 158], [275, 157], [300, 158], [330, 162]], 4, "#ffd36e")) +
+    part(4, '<rect x="196" y="180" width="158" height="12" fill="#5fb3a1"' + LINE + "/>" +
+      dots([[212, 186], [236, 186], [260, 186], [290, 186], [314, 186], [338, 186]], 3, "#ff8fab") +
+      '<rect x="245" y="196" width="60" height="24" rx="4" fill="#5a3a2e"' + LINE + "/>" +
+      '<text x="275" y="214" text-anchor="middle" font-family="Jua, sans-serif" font-size="15" fill="#ffd36e">아리랑</text>' +
+      [214, 336].map((x) => '<path d="M' + x + ',192 v10" ' + LINE + '/><ellipse cx="' + x + '" cy="214" rx="9" ry="12" fill="#ff6f61"' + LINE + "/>").join("")) +
+    part(5, [[156, 262], [178, 270], [372, 270], [394, 262], [134, 272]].map(([x, y], i) =>
+      flower(x, y, ["#ff8fc8", "#ff6fae", "#ffb3d9", "#ff8fc8", "#f7a1c4"][i])).join("") +
+      dots([[170, 110], [380, 100], [150, 150], [400, 140]], 4, "#ffc2e0")),
 };
 const houseSVG = (name) => (HOUSES[name] || HOUSES.pink)();
 // =====================================================================
@@ -1855,6 +1906,7 @@ const THEMES = {
   cookie:   { top: "#ffc4de", bottom: "#fff1f6", sun: "#fff3b0", hill: "#e3c4f2", ground: "#f7c9a8", grass: "#ffdcc2", fly: { shape: "circle", colors: RAINBOW } },
   ice:      { top: "#a8cdf0", bottom: "#eff8ff", sun: "#ffffff", hill: "#d5e8f8", ground: "#f4faff", grass: "#ffffff", fly: { shape: "circle", colors: ["#ffffff"], many: true } },
   rocket:   { top: "#1f2259", bottom: "#6a5bb0", sun: "#fff6cf", hill: "#4a4490", ground: "#7c74b8", grass: "#948cce", fly: { shape: "star", colors: ["#fff6b0", "#ffffff", "#bcd8ff"], twinkle: true } },
+  pavilion: { top: "#ffd3e4", bottom: "#fff6f0", sun: "#ffe9a0", hill: "#b9dcb0", ground: "#a9d79c", grass: "#c3e6b5", fly: { shape: "petal", colors: ["#ff8fc8", "#ffb3d9", "#ffffff"] } },
   castle:   { top: "#7f9cf0", bottom: "#ffd9ec", sun: "#ffe9a0", hill: "#c0b3ea", ground: "#a9dba4", grass: "#bfe8b6", fly: { shape: "star", colors: ["#ffe27a", "#ffffff", "#ffb3d1"], twinkle: true } },
 };
 function applyTheme(name) {
