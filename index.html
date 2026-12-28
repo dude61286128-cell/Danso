@@ -192,6 +192,18 @@ h1 {
 .sequence small { font-size: 15px; color: #a08d84; min-height: 1.1em; }
 .sequence .cell.now-cell small { color: #d9486b; font-weight: bold; }
 .sequence.long { gap: 4px 3px; }
+/* 노래 미션: 전체 악보 펼치기 */
+.song-mode #targetNote, .song-mode #targetHanja { display: none; }
+.sequence.score { max-width: 620px; margin: 14px auto 18px; row-gap: 12px; align-items: flex-end; }
+.sequence.score .break { flex-basis: 100%; height: 0; }
+.sequence.score .cell.off { opacity: 0.35; }
+.sequence.score .cell.big span {
+  width: 84px; height: 84px; line-height: 78px; font-size: 48px;
+  box-shadow: 0 5px 0 #ffd0dc;
+}
+.sequence.score .cell.big small { font-size: 26px; }
+.sequence.score span.pop { animation: pop 0.35s ease-out; }
+.sequence.score.listening .cell.big span { background: #8f7fd1; border-color: #8f7fd1; box-shadow: 0 5px 0 #d6ccf5; }
 .listen-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
 .listen-button {
   font-family: inherit; font-size: 18px;
@@ -1508,6 +1520,16 @@ function showTarget() {
   targetNoteEl.textContent = noteName;
   targetHanjaEl.textContent = NOTES[noteName] ? NOTES[noteName].hanja : "";
   restartAnimation(targetNoteEl, "pop");
+  // 노래 미션: 노래 전체 악보를 펼쳐 놓고, 지금 불 음만 크게 보여줘요
+  const score = songScore();
+  const at = score ? score.find(mission, LEVELS[level].lyrics[stage]) : -1;
+  playView.classList.toggle("song-mode", at >= 0);
+  if (at >= 0) {
+    drawScore(score, at, mission.length, at + noteIdx, false);
+    setGauge(0);
+    return;
+  }
+  sequenceEl.classList.remove("score");
   sequenceEl.textContent = "";
   // 노래 미션이면 음 아래에 가사도 보여줘요
   const lyrics = LEVELS[level].lyrics ? LEVELS[level].lyrics[stage] : null;
@@ -1530,6 +1552,60 @@ function showTarget() {
     });
   }
   setGauge(0);
+}
+
+// 노래 미션의 전체 악보 (가장 긴 문제 = 노래 전체). 노래 미션이 아니면 null
+function songScore() {
+  const info = LEVELS[level];
+  if (!info || !info.lyrics) return null;
+  let longest = 0;
+  missions.forEach((m, i) => { if (m.length > missions[longest].length) longest = i; });
+  const notes = missions[longest];
+  const words = info.lyrics[longest] || [];
+  // 어떤 음 묶음이 전체 악보의 몇 번째 칸부터인지 찾기 (못 찾으면 -1)
+  const find = (names, lyr) => {
+    for (let at = 0; at + names.length <= notes.length; at++) {
+      if (names.every((n, k) => n === notes[at + k] && (!lyr || lyr[k] === words[at + k]))) return at;
+    }
+    return -1;
+  };
+  // 줄 바꿈: 앞에서부터 차례로 이어지는 문제(아리랑 / 아리랑 / 아라리요)가 끝나는 자리에서
+  const breaks = new Set();
+  let pos = 0;
+  missions.forEach((m, i) => {
+    if (find(m, info.lyrics[i]) === pos && pos + m.length < notes.length) { pos += m.length; breaks.add(pos); }
+  });
+  return { notes, words, find, breaks };
+}
+
+// 전체 악보 그리기
+//   from, count : 이번에 불(들을) 부분.  그 밖의 칸은 흐리게
+//   current     : 지금 칸 (크게).  listening이면 듣는 중
+function drawScore(score, from, count, current, listening) {
+  sequenceEl.textContent = "";
+  sequenceEl.classList.add("score", "song");
+  sequenceEl.classList.remove("long");
+  score.notes.forEach((name, i) => {
+    if (score.breaks.has(i)) {
+      const br = document.createElement("div");
+      br.className = "break";
+      sequenceEl.appendChild(br);
+    }
+    const inPart = i >= from && i < from + count;
+    const cell = document.createElement("div");
+    cell.className = "cell" + (inPart ? "" : " off") + (i === current ? " now-cell big" : "");
+    const chip = document.createElement("span");
+    chip.textContent = name;
+    chip.className = !inPart ? "" : i === current ? "now" : i < current ? "done" : "";
+    const word = document.createElement("small");
+    word.textContent = score.words[i] || "";
+    cell.appendChild(chip);
+    cell.appendChild(word);
+    sequenceEl.appendChild(cell);
+    if (i === current) restartAnimation(chip, "pop");
+  });
+  if (listening) sequenceEl.classList.add("listening");
+  else sequenceEl.classList.remove("listening");
 }
 
 function updateHud() {
@@ -1882,6 +1958,12 @@ function stopMelody() {
 
 // 듣는 동안 음 칸과 가사를 보여줘요 (playing = 지금 소리 나는 칸)
 function drawSequence(names, lyrics, playing) {
+  const score = songScore();
+  const at = score ? score.find(names, lyrics) : -1;
+  if (at >= 0) {
+    drawScore(score, at, names.length, playing >= 0 ? at + playing : -1, true);
+    return;
+  }
   sequenceEl.textContent = "";
   sequenceEl.classList.toggle("long", names.length > 6);
   names.forEach((name, i) => {
