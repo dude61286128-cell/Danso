@@ -1180,7 +1180,9 @@ function saveRecords() {
 //  단소마다 음 높이가 조금씩 달라도 게임이 그 단소에 맞춰져요.
 // =====================================================================
 const TUNE_KEY = "danso-tune-v1";
-const TUNE_SECONDS = 1.2;   // 한 음을 몇 초 동안 고르게 불면 기록할지
+const TUNE_SECONDS = 1.0;   // 한 음을 몇 초 동안 고르게 불면 기록할지
+const TUNE_ABOVE = 40;      // 앞 음보다 최소 이만큼(센트) 높아야 기록해요. 작을수록 쉬워요 (단, 30보다 작으면 앞 음을 계속 불어도 기록될 수 있어요)
+const TUNE_WOBBLE = 60;     // 소리가 이만큼(센트)까지 흔들려도 괜찮아요. 높은 음(황·태)은 원래 조금 흔들려요
 const TUNE_ORDER = Object.keys(NOTES);                 // 중 → 임 → 무 → 황 → 태
 const DEFAULT_HZ = {};                                  // 맨 위에 적힌 처음 기준값
 TUNE_ORDER.forEach((name) => (DEFAULT_HZ[name] = NOTES[name].hz));
@@ -1271,20 +1273,21 @@ function tuneTick(freq, dt) {
   const fromDefault = centsFrom(freq, DEFAULT_HZ[name]);
   if (Math.abs(fromDefault + 1200) <= 150) return reset("한 옥타브 낮아요! 조금 더 세게 불어 보세요 💨", "wrong");
   if (Math.abs(fromDefault) > 350) return reset(name + " 운지가 맞는지 확인해 보세요 🤔", "wrong");
-  // 앞에서 맞춘 음보다 분명히 높아야 해요 (앞 음을 계속 부는 것 막기)
-  const before = TUNE_ORDER[tuneIdx - 1];
-  if (before && centsFrom(freq, tuneVals[before]) < 80) return reset(before + "보다 높은 " + eul(name) + " 불어 보세요", "wrong");
-
-  // 높이가 고르게 유지되는지 봐요
+  // 높이가 고르게 유지되는지 봐요 (순간순간이 아니라 최근 소리의 가운데 값으로 판단)
   tuneSamples.push(freq);
   if (tuneSamples.length > 40) tuneSamples.shift();
   const mid = median(tuneSamples);
-  if (Math.abs(centsFrom(freq, mid)) > 35) {
-    tuneSamples = [freq];
-    tuneHold = 0;
-  } else {
-    tuneHold += dt;
+
+  // 앞에서 맞춘 음보다 높아야 해요. 살짝 흔들려 내려가는 건 봐주고, 게이지만 천천히 줄여요
+  const before = TUNE_ORDER[tuneIdx - 1];
+  if (before && centsFrom(mid, tuneVals[before]) < TUNE_ABOVE) {
+    tuneHold = Math.max(0, tuneHold - dt * 2);
+    setTuneGauge(tuneHold / TUNE_SECONDS);
+    tuneSay(before + "보다 높은 " + eul(name) + " 불어 보세요", "wrong");
+    return;
   }
+  // 크게 흔들린 순간은 시간에 안 넣고 기다려요 (게이지를 줄이거나 처음부터 다시 하지 않아요)
+  if (Math.abs(centsFrom(freq, mid)) <= TUNE_WOBBLE) tuneHold += dt;
   tuneSay("좋아요! 그대로 쭉~ 🎶", "good");
   setTuneGauge(tuneHold / TUNE_SECONDS);
 
@@ -2323,7 +2326,9 @@ function isTarget(freq, noteName, target) {
   // (예: 황 다음 태를 살짝 낮게 불어도, 황보다 분명히 높아졌으면 통과)
   if (prevNote !== null && prevNote !== target) {
     const up = NOTES[target].hz > NOTES[prevNote].hz ? 1 : -1;  // 목표 음이 더 높으면 위쪽으로
-    if (centsFrom(freq, prevFreq) * up < MOVE_CENTS) return false;
+    // 두 음 사이가 좁으면(내 단소 맞추기 후 황·태처럼) 그 거리의 절반만 움직여도 돼요
+    const gap = Math.abs(centsFrom(NOTES[target].hz, NOTES[prevNote].hz));
+    if (centsFrom(freq, prevFreq) * up < Math.min(MOVE_CENTS, gap * 0.5)) return false;
   }
   if (noteName === target) return true;
   if (LOW_OCTAVE_OK && isLowOctave(freq, target)) return true;
