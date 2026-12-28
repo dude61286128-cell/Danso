@@ -408,6 +408,40 @@ h1 {
 /* 틀렸을 때 테두리가 잠깐 붉게 */
 .flash { position: absolute; inset: 0; z-index: 7; pointer-events: none; opacity: 0; box-shadow: inset 0 0 70px 18px rgba(255, 95, 116, 0.75); }
 .flash.show { animation: flash 0.6s ease-out; }
+
+/* ---------- 늑대 ---------- */
+.stage-label.wolf { background: #e6e8f0; }
+.stage-label.wolf.near { background: #ff5f74; color: #fff; animation: near 0.5s ease-in-out infinite alternate; }
+@keyframes near { to { transform: scale(1.12); } }
+/* 늑대가 가까우면 장면 테두리가 두근두근 */
+.scene.danger::after {
+  content: ""; position: absolute; inset: 0; z-index: 6; pointer-events: none;
+  box-shadow: inset 0 0 60px 14px rgba(80, 40, 110, 0.6);
+  animation: danger 0.5s ease-in-out infinite alternate;
+}
+@keyframes danger { from { opacity: 0.25; } to { opacity: 1; } }
+.wolf-body { transform-origin: 0 0; animation: sneak 0.7s ease-in-out infinite; }
+@keyframes sneak {
+  0%, 100% { transform: rotate(-3deg); }
+  50%      { transform: translateY(-3px) rotate(3deg); }
+}
+/* 숨을 들이마셨다가 → 후~ */
+.wolf-body.blow { animation: blow 1.5s ease-in-out both; }
+@keyframes blow {
+  0%        { transform: none; }
+  35%       { transform: rotate(10deg) scale(1.16, 1.08); }
+  50%, 85%  { transform: rotate(-10deg) scale(0.96, 1); }
+  100%      { transform: none; }
+}
+.wolf-puff { opacity: 0; }
+.blow .wolf-puff { opacity: 1; }
+.blow .wolf-smile { opacity: 0; }
+#house .part.show.blown { animation: blown 0.95s ease-in both; }
+@keyframes blown {
+  0%   { opacity: 1; transform: none; }
+  25%  { opacity: 1; transform: translate(-6px, -4px) rotate(-4deg); }
+  100% { opacity: 0; transform: translate(-260px, -170px) rotate(-200deg) scale(0.6); }
+}
 @keyframes flash { 15% { opacity: 1; } 100% { opacity: 0; } }
 
 /* 틀렸을 때: 갸우뚱 */
@@ -554,7 +588,7 @@ h1 {
 
 /* 움직임을 줄이도록 설정한 기기에서는 애니메이션을 최소화 */
 @media (prefers-reduced-motion: reduce) {
-  .cloud, .hero-body, .clear-title, .eye, .ear, .arm, .leg, .hero-move, .rays, .scene, .flash { animation: none !important; }
+  .cloud, .hero-body, .clear-title, .eye, .ear, .arm, .leg, .hero-move, .rays, .scene, .flash, .scene.danger::after, .stage-label.wolf, .wolf-body { animation: none !important; }
 }
   </style>
 </head>
@@ -587,6 +621,7 @@ h1 {
           <span id="stageLabel" class="stage-label">1 / 5</span>
           <span id="scoreLabel" class="stage-label score">0점</span>
           <span id="comboLabel" class="stage-label combo" hidden></span>
+          <span id="wolfLabel" class="stage-label wolf" hidden></span>
         </div>
         <div id="targetCaption" class="target-caption">이 음을 불어 보세요</div>
         <!-- 이어 불기일 때 음 순서 -->
@@ -821,6 +856,36 @@ h1 {
           </g>
           </g>
         </g>
+        <!-- ===== 늑대 (왼쪽을 봐요. 0,0이 두 발 사이 땅이에요) ===== -->
+        <g id="wolf" visibility="hidden">
+          <ellipse cx="0" cy="1" rx="30" ry="5" fill="#3a2a55" opacity="0.25"/>
+          <g id="wolfBody" class="wolf-body" stroke="#4a4660" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M16,-28 C40,-20 50,-38 44,-60 C38,-50 32,-46 16,-42 Z" fill="#8d93ab"/>
+            <path d="M44,-60 C40,-52 38,-50 35,-48 L46,-46 Z" fill="#f1f2f8" stroke="none"/>
+            <rect x="-17" y="-18" width="14" height="19" rx="6" fill="#7b8199"/>
+            <rect x="5" y="-18" width="14" height="19" rx="6" fill="#7b8199"/>
+            <ellipse cx="0" cy="-36" rx="23" ry="27" fill="#8d93ab"/>
+            <ellipse cx="-6" cy="-32" rx="13" ry="18" fill="#e4e6f0" stroke="none"/>
+            <path d="M-14,-48 Q-30,-46 -33,-37 M10,-46 Q-4,-38 -14,-36" fill="none" stroke-width="11"/>
+            <path d="M-14,-48 Q-30,-46 -33,-37 M10,-46 Q-4,-38 -14,-36" fill="none" stroke="#8d93ab" stroke-width="6.5"/>
+            <path d="M-22,-98 L-20,-126 L-3,-106 Z M6,-106 L20,-126 L23,-96 Z" fill="#7b8199"/>
+            <path d="M-18,-104 L-17,-117 L-9,-107 Z M10,-107 L18,-117 L19,-103 Z" fill="#ffb3c4" stroke="none"/>
+            <ellipse cx="0" cy="-84" rx="28" ry="25" fill="#8d93ab"/>
+            <ellipse cx="-17" cy="-75" rx="20" ry="13" fill="#f1f2f8"/>
+            <ellipse cx="-34" cy="-81" rx="5" ry="4" fill="#3a3448"/>
+            <ellipse cx="-15" cy="-93" rx="5" ry="6" fill="#fff6c9" stroke-width="1.8"/><circle cx="-16.5" cy="-92" r="2.4" fill="#3a3448" stroke="none"/>
+            <ellipse cx="6" cy="-93" rx="5" ry="6" fill="#fff6c9" stroke-width="1.8"/><circle cx="4.5" cy="-92" r="2.4" fill="#3a3448" stroke="none"/>
+            <path d="M-23,-103 L-10,-99 M13,-103 L1,-99" fill="none" stroke-width="3"/>
+            <g class="wolf-smile">
+              <path d="M-33,-73 Q-18,-62 1,-73" fill="none"/>
+              <path d="M-25,-69.5 l3,6 l3.5,-5 M-12,-67.5 l3,5.5 l3.5,-6" fill="#ffffff" stroke-width="1.5"/>
+            </g>
+            <g class="wolf-puff">
+              <circle cx="-8" cy="-72" r="9" fill="#ffb3c4" stroke="none" opacity="0.8"/>
+              <ellipse cx="-32" cy="-71" rx="5" ry="6" fill="#5a2f45"/>
+            </g>
+          </g>
+        </g>
       </svg>
     </section>
   </div>
@@ -854,22 +919,28 @@ const NOTES = {
 // [2] 레벨 목록 — 레벨 하나가 집 한 채예요. 한 레벨은 문제 5개(집 5단계)예요.
 //   notes  : 문제를 직접 정해요. 예) [["중"], ["중","임"], ...]
 //   random : 무작위로 이 개수만큼 이어 불기
+//   wolf   : 늑대가 집까지 오는 데 걸리는 시간(초). 작을수록 어려워요. 안 쓰면 늑대가 안 나와요.
 //   step   : 옆 음으로 차례차례(중-임-무처럼) 이 개수만큼 이어 불기
 const LEVELS = [
   { name: "분홍 지붕 집", house: "pink",     how: "차례대로 한 음",   notes: [["중"], ["임"], ["무"], ["황"], ["태"]] },
-  { name: "초가집",       house: "straw",    how: "섞어서 한 음",     random: 1 },
-  { name: "버섯집",       house: "mushroom", how: "옆 음 2개 잇기",   step: 2 },
-  { name: "기와집",       house: "tile",     how: "섞어서 2개 잇기",  random: 2 },
-  { name: "과자집",       house: "cookie",   how: "옆 음 3개 잇기",   step: 3 },
-  { name: "얼음집",       house: "ice",      how: "섞어서 3개 잇기",  random: 3 },
-  { name: "로켓집",       house: "rocket",   how: "섞어서 4개 잇기",  random: 4 },
-  { name: "토끼 성",      house: "castle",   how: "짧은 가락 5음",
+  { name: "초가집",       house: "straw",    how: "섞어서 한 음",     random: 1, wolf: 25 },
+  { name: "버섯집",       house: "mushroom", how: "옆 음 2개 잇기",   step: 2, wolf: 22 },
+  { name: "기와집",       house: "tile",     how: "섞어서 2개 잇기",  random: 2, wolf: 20 },
+  { name: "과자집",       house: "cookie",   how: "옆 음 3개 잇기",   step: 3, wolf: 18 },
+  { name: "얼음집",       house: "ice",      how: "섞어서 3개 잇기",  random: 3, wolf: 16 },
+  { name: "로켓집",       house: "rocket",   how: "섞어서 4개 잇기",  random: 4, wolf: 15 },
+  { name: "토끼 성",      house: "castle",   how: "짧은 가락 5음", wolf: 14,
     notes: [["중","임","무","임","중"], ["태","황","무","황","태"], ["중","무","황","무","중"],
             ["무","황","태","황","무"], ["태","황","무","임","중"]] },
 ];
 
 // [2-1] true로 바꾸면 모든 레벨이 처음부터 열려요 (시범 보일 때 편해요)
 const UNLOCK_ALL = false;
+
+// [2-3] 늑대 설정
+const WOLF_ON = true;         // false로 바꾸면 모든 레벨에서 늑대가 안 나와요
+const WOLF_PUSH = 0.5;        // 음 하나를 맞히면 늑대가 물러나는 거리 (1 = 처음 자리까지)
+const WOLF_KINDNESS = 1.3;    // 집 조각이 날아갈 때마다 늑대가 이만큼 느려져요 (1 = 그대로)
 
 // [2-2] 별 기준: 아래 둘을 다 지키면 별 3개, 하나만 지키면 2개, 끝까지 깨면 1개
 const STAR_MISTAKES = 2;          // 틀린 횟수가 이 이하
@@ -887,6 +958,10 @@ const WRONG_SECONDS = 0.5;
 
 // [4-1] 화면 효과의 양 (1 = 보통, 0.5 = 절반, 0 = 끄기). 태블릿이 버벅이면 줄이세요.
 const FX_AMOUNT = 1;
+
+// [4-2] 효과음 크기 (0 = 끄기, 0.15 = 작게, 0.4 = 크게)
+//       마이크가 단소 소리로 잘못 듣지 않게, 판정이 멈춘 "성공!", "클리어!", 늑대가 불 때만 나요.
+const SOUND_VOLUME = 0.15;
 
 // [5] 이보다 작은 소리는 무시해요. 교실이 시끄러우면 키우세요. (예: 0.02)
 const MIN_VOLUME = 0.01;
@@ -920,6 +995,9 @@ const continueButton = $("continueButton");
 const scoreLabel = $("scoreLabel");
 const comboLabel = $("comboLabel");
 const sequenceEl = $("sequence");
+const wolfEl = $("wolf");
+const wolfBody = $("wolfBody");
+const wolfLabel = $("wolfLabel");
 const questionMark = $("questionMark");
 const successBubble = $("successBubble");
 
@@ -939,6 +1017,11 @@ let combo = 0;            // 연속으로 맞힌 음 수
 let maxCombo = 0;
 let mistakes = 0;         // 틀린 횟수
 let playTime = 0;         // 실제로 분 시간(초). 축하 장면은 빼요
+let wolfTime = 0;         // 늑대가 집까지 오는 시간(초). 0이면 늑대가 없는 레벨
+let danger = 0;           // 늑대가 온 거리 (0 = 멀리, 1 = 집 앞)
+let wolfAt = -1.5;        // 화면에 그려진 늑대 자리 (danger를 부드럽게 따라가요)
+let blownCount = 0;       // 늑대가 날려 버린 조각 수
+let stageScores = [];     // 문제를 시작할 때의 점수 (조각이 날아가면 그때 점수로)
 let runId = 0;            // 레벨을 새로 시작할 때마다 바뀌는 번호
 let mode = "ready";       // "ready"(시작 전) / "village"(마을) / "playing"(게임 중) / "success"(성공 연출 중) / "clear"(끝)
 let holdTime = 0;         // 맞는 음을 낸 시간을 모은 값(초)
@@ -1090,6 +1173,7 @@ function showVillage() {
 // =====================================================================
 function startLevel(n) {
   runId++;
+  stopSound();   // 클리어 소리가 남아 있으면 끄고 시작
   clearEffects();
   level = n;
   applyTheme(LEVELS[n].house);
@@ -1107,6 +1191,11 @@ function startLevel(n) {
   wrongTime = 0;
   wrongShown = false;
   recentFreqs = [];
+  wolfTime = WOLF_ON ? LEVELS[n].wolf || 0 : 0;
+  danger = 0;
+  wolfAt = -1.5;
+  blownCount = 0;
+  wolfBody.classList.remove("blow");
   mode = "playing";
 
   // 토끼 소품과 색종이를 치우고, 이번 레벨의 집을 준비해요 (처음엔 숨겨져 있음)
@@ -1119,7 +1208,7 @@ function startLevel(n) {
   showView(playView);
   updateHud();
   showStage();
-  $("banner").innerHTML = "레벨 " + (n + 1) + "<small>" + LEVELS[n].name + " 짓기!</small>";
+  $("banner").innerHTML = "레벨 " + (n + 1) + "<small>" + LEVELS[n].name + " 짓기!" + (wolfTime ? "<br>늑대가 오기 전에! 🐺" : "") + "</small>";
   restartAnimation($("banner"), "show");
 }
 
@@ -1166,6 +1255,7 @@ function shuffle(array) {
 // 새 문제 보여주기
 function showStage() {
   noteIdx = 0;
+  stageScores[stage] = score;
   stageLabel.textContent = "레벨 " + (level + 1) + " · " + (stage + 1) + " / " + missions.length;
   $("targetCaption").textContent = missions[stage].length > 1 ? "차례대로 이어 불어 보세요" : "이 음을 불어 보세요";
   showTarget();
@@ -1253,7 +1343,11 @@ function judge(freq, noteName, dt) {
       return;
     }
   } else {
-    // ---- 맞는 음이 아님 ----
+    // ---- 맞는 음이 아님 ---- (그동안 늑대가 다가와요)
+    if (wolfTime) {
+      danger += dt / wolfTime;
+      if (danger >= 1) { wolfBlow(); return; }
+    }
     // 아주 잠깐(0.25초) 끊기는 건 봐줘요. 더 길게 끊기면 게이지가 천천히 줄어요.
     missTime += dt;
     if (missTime > 0.25) heroBody.classList.remove("work");
@@ -1302,6 +1396,7 @@ function passNote() {
   score += gained;
   updateHud();
   noteEffect(gained);
+  danger = Math.max(0, danger - WOLF_PUSH);   // 늑대가 깜짝 놀라 물러나요
 
   prevNote = missions[stage][noteIdx];
   holdTime = 0;
@@ -1320,6 +1415,8 @@ function passNote() {
 // 문제 하나 통과!
 function passStage() {
   mode = "success";
+  danger = 0;
+  if (stage + 1 < missions.length) playSound([392, 523], 0.11);   // 마지막 문제는 클리어 소리만
   sequenceEl.querySelectorAll("span").forEach((chip) => (chip.className = "done"));
   setGauge(1);
   setFeedback("성공! 🎉", "good");
@@ -1345,9 +1442,102 @@ function passStage() {
   }, 1500);
 }
 
+// =====================================================================
+//  늑대: 맞는 음이 안 나오는 동안 다가오고, 맞히면 물러나요
+// =====================================================================
+
+// 매 순간: 늑대 자리와 남은 시간 표시
+function tickWolf(dt) {
+  const on = wolfTime > 0 && mode !== "village" && mode !== "ready";
+  wolfAt += (danger - wolfAt) * Math.min(1, dt * 5);
+  wolfEl.setAttribute("visibility", on && wolfAt > -1.3 ? "visible" : "hidden");
+  wolfEl.setAttribute("transform", "translate(" + (440 - 88 * wolfAt).toFixed(1) + ",293) scale(1.12)");
+
+  const near = on && mode === "playing" && danger > 0.65;
+  scene.classList.toggle("danger", near);
+  wolfLabel.classList.toggle("near", near);
+  wolfLabel.hidden = !on;
+  if (on) wolfLabel.textContent = "🐺 " + Math.max(0, Math.ceil((1 - danger) * wolfTime)) + "초";
+}
+
+// 늑대가 도착: 후~ 불어서 마지막에 지은 조각 하나를 날려요. 그 조각부터 다시 지으면 돼요.
+function wolfBlow() {
+  mode = "wolf";      // 이 동안은 소리 판정을 멈춰요
+  danger = 1;
+  combo = 0;
+  holdTime = missTime = wrongTime = 0;
+  wrongShown = false;
+  prevNote = null;
+  setGauge(0);
+  updateHud();
+  setFeedback("늑대가 나타났다! 후~~ 🌬️", "wrong");
+  setHeroAnimation("tilt");
+  restartAnimation(wolfBody, "blow");
+
+  later(650, () => {
+    playSound([330, 262, 196], 0.13);
+    shakeScene(true);
+    const m = toScreen(312, 212);
+    popText(m.x, m.y - 34, "후~~!", "#7f8fd0", 42);
+    for (let i = 0; i < amount(34); i++) {
+      addParticle({ x: m.x + rand(-10, 10), y: m.y + rand(-14, 14), vx: rand(-620, -260), vy: rand(-150, 90), life: rand(0.4, 0.9), size: rand(8, 20), color: pick(["#ffffff", "#dfe8ff", "#c5d3f7"]), shape: "spark", clip: true });
+    }
+    if (stage > 0) {
+      blownCount++;
+      wolfTime *= WOLF_KINDNESS;
+      document.querySelectorAll('#house .part.show[data-stage="' + stage + '"]').forEach((el) => {
+        el.classList.add("blown");
+        later(950, () => el.classList.remove("show", "blown"));
+      });
+      stage--;
+    }
+    score = stageScores[stage] || 0;
+    updateHud();
+  });
+
+  later(2100, () => {
+    wolfBody.classList.remove("blow");
+    danger = 0;
+    mode = "playing";
+    setHeroAnimation(null);
+    showStage();
+    setFeedback("괜찮아요! 다시 지어 봐요 💪", "");
+  });
+}
+
+// ----- 효과음 -----
+// 음 높이(Hz)를 차례로 짧게 울려요. 단소 음(약 756Hz부터)보다 낮은 음만 쓰세요.
+let soundOut = null;
+function playSound(freqs, gap) {
+  stopSound();
+  if (!audioContext || SOUND_VOLUME <= 0) return;
+  soundOut = audioContext.createGain();
+  soundOut.gain.value = SOUND_VOLUME;
+  soundOut.connect(audioContext.destination);
+  freqs.forEach((hz, i) => {
+    const start = audioContext.currentTime + i * gap;
+    const osc = audioContext.createOscillator();
+    const env = audioContext.createGain();
+    osc.frequency.value = hz;
+    env.gain.setValueAtTime(0.0001, start);
+    env.gain.exponentialRampToValueAtTime(1, start + 0.015);
+    env.gain.exponentialRampToValueAtTime(0.0001, start + 0.35);
+    osc.connect(env);
+    env.connect(soundOut);
+    osc.start(start);
+    osc.stop(start + 0.36);
+  });
+}
+function stopSound() {
+  if (soundOut) soundOut.disconnect();
+  soundOut = null;
+}
+
 // 레벨 클리어!
 function gameClear() {
   mode = "clear";
+  danger = -1.5;   // 늑대는 도망가요
+  playSound([392, 523, 659, 523, 659], 0.14);
   // 문제가 5개보다 적게 설정됐어도 집은 끝까지 완성해 줘요
   for (let n = 1; n <= 5; n++) buildHouse(n, true);
   setHeroAnimation("jump");
@@ -1376,7 +1566,7 @@ function gameClear() {
   $("clearInfo").innerHTML =
     "<b>" + LEVELS[level].name + "</b> 완성! 🎉<br>" +
     score + "점" + (oldBest && score > oldBest ? " · 새 기록! 🏆" : "") + " · 최고 " + maxCombo + "콤보<br>" +
-    "틀린 횟수 " + mistakes + "번 · " + Math.round(playTime) + "초<br>" +
+    "틀린 횟수 " + mistakes + "번 · " + Math.round(playTime) + "초" + (blownCount ? " · 🐺 " + blownCount + "번" : "") + "<br>" +
     (villageDone ? "토끼 마을을 모두 지었어요! 🏘️" : tip);
   continueButton.textContent = level + 1 < LEVELS.length ? "다음 레벨 ▶" : "마을 보러 가기 🏘️";
   showView(clearView);
@@ -1654,7 +1844,8 @@ function applyTheme(name) {
 function tickEffects(dt) {
   const working = mode === "playing" && heroBody.classList.contains("work");
   gaugeFill.parentElement.classList.toggle("charging", working);
-  if (mode !== "playing" && mode !== "success" && mode !== "clear") return;
+  tickWolf(dt);
+  if (mode !== "playing" && mode !== "success" && mode !== "clear" && mode !== "wolf") return;
 
   noteTimer += dt;
   if (working && noteTimer > 0.07) {
