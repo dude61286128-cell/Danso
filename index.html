@@ -192,6 +192,8 @@ h1 {
 .sequence small { font-size: 15px; color: #a08d84; min-height: 1.1em; }
 .sequence .cell.now-cell small { color: #d9486b; font-weight: bold; }
 .sequence.long { gap: 4px 3px; }
+.tune-info { margin: 6px 0 0; font-size: 15px; color: #a08d84; }
+.tune-info.on { color: #3fb489; }
 .sequence.long span { width: 34px; height: 34px; line-height: 32px; font-size: 17px; }
 
 .text-button {
@@ -619,6 +621,25 @@ h1 {
         <p id="villageInfo" class="desc"></p>
         <button id="nextButton" class="big-button"></button>
         <button id="resetButton" class="text-button">기록 지우고 새로 시작</button>
+        <button id="tuneButton" class="text-button">🎚️ 내 단소 맞추기</button>
+        <p id="tuneInfo" class="tune-info"></p>
+      </div>
+
+      <!-- (1-2) 내 단소 맞추기: 다섯 음을 한 번씩 불어서 이 태블릿의 기준 높이로 저장 -->
+      <div id="tuneView" class="view" hidden>
+        <h1>내 단소 맞추기 🎚️</h1>
+        <p class="desc">나온 음을 <b>편하게 길게</b> 불어 주세요.<br>게이지가 다 차면 다음 음으로 넘어가요.</p>
+        <div id="tuneSeq" class="sequence song"></div>
+        <div id="tuneNote" class="target-note">중</div>
+        <div class="gauge"><div id="tuneGauge" class="gauge-fill"></div></div>
+        <div id="tuneFeedback" class="feedback">음을 불어 보세요</div>
+        <div id="tuneNow" class="now-playing">지금 소리: - · 0 Hz</div>
+        <div id="tuneDone" class="button-row" hidden>
+          <button id="tuneSave" class="big-button">저장하기 ✅</button>
+          <button id="tuneRetry" class="text-button">다시 맞추기 🔄</button>
+        </div>
+        <button id="tuneDefault" class="text-button">처음 기준값으로 되돌리기</button>
+        <button id="tuneBack" class="text-button">마을로 돌아가기</button>
       </div>
 
       <!-- (2) 게임 중 화면 -->
@@ -1153,6 +1174,162 @@ function saveRecords() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(saved)); } catch (error) { /* 무시 */ }
 }
 
+// =====================================================================
+//  내 단소 맞추기
+//  다섯 음을 한 번씩 길게 불면, 그 높이를 이 태블릿에 저장해서 기준값(NOTES의 hz)으로 써요.
+//  단소마다 음 높이가 조금씩 달라도 게임이 그 단소에 맞춰져요.
+// =====================================================================
+const TUNE_KEY = "danso-tune-v1";
+const TUNE_SECONDS = 1.2;   // 한 음을 몇 초 동안 고르게 불면 기록할지
+const TUNE_ORDER = Object.keys(NOTES);                 // 중 → 임 → 무 → 황 → 태
+const DEFAULT_HZ = {};                                  // 맨 위에 적힌 처음 기준값
+TUNE_ORDER.forEach((name) => (DEFAULT_HZ[name] = NOTES[name].hz));
+
+let tuned = loadTune();     // 이 태블릿에 맞춘 값이 있는지
+let tuneIdx = 0;            // 지금 몇 번째 음을 맞추는 중인지
+let tuneHold = 0;           // 고르게 분 시간(초)
+let tuneSamples = [];       // 지금 음의 최근 높이들
+let tuneVals = {};          // 기록한 높이
+
+// 저장된 값이 있으면 기준값을 바꿔요
+function loadTune() {
+  try {
+    const data = JSON.parse(localStorage.getItem(TUNE_KEY));
+    if (data && TUNE_ORDER.every((name) => data[name] > 0)) {
+      TUNE_ORDER.forEach((name) => (NOTES[name].hz = data[name]));
+      return true;
+    }
+  } catch (error) { /* 저장을 못 쓰면 처음 기준값 그대로 */ }
+  return false;
+}
+
+function updateTuneInfo() {
+  const info = $("tuneInfo");
+  info.textContent = tuned ? "✓ 이 태블릿은 내 단소에 맞춰져 있어요" : "음이 잘 안 맞으면 눌러서 맞춰 보세요";
+  info.classList.toggle("on", tuned);
+}
+
+function startTune() {
+  mode = "tune";
+  tuneIdx = 0;
+  tuneHold = 0;
+  tuneSamples = [];
+  tuneVals = {};
+  $("tuneDone").hidden = true;
+  showTuneNote();
+  showView($("tuneView"));
+}
+
+// 다섯 음 칸과 지금 맞출 음을 보여줘요 (기록한 음 아래엔 Hz)
+function showTuneNote() {
+  const seq = $("tuneSeq");
+  seq.textContent = "";
+  TUNE_ORDER.forEach((name, i) => {
+    const cell = document.createElement("div");
+    cell.className = "cell" + (i === tuneIdx ? " now-cell" : "");
+    const chip = document.createElement("span");
+    chip.textContent = name;
+    chip.className = i < tuneIdx ? "done" : i === tuneIdx ? "now" : "";
+    const small = document.createElement("small");
+    small.textContent = tuneVals[name] ? tuneVals[name] + "Hz" : "";
+    cell.appendChild(chip);
+    cell.appendChild(small);
+    seq.appendChild(cell);
+  });
+  const name = TUNE_ORDER[tuneIdx];
+  $("tuneNote").textContent = name || "끝!";
+  if (name) restartAnimation($("tuneNote"), "pop");
+  setTuneGauge(0);
+}
+
+function setTuneGauge(ratio) {
+  const r = Math.max(0, Math.min(1, ratio));
+  $("tuneGauge").style.width = r * 100 + "%";
+  $("tuneGauge").classList.toggle("full", r >= 1);
+}
+
+function tuneSay(text, kind) {
+  $("tuneFeedback").textContent = text;
+  $("tuneFeedback").className = "feedback " + (kind || "");
+}
+
+// 맞추는 동안 매 순간 실행돼요
+function tuneTick(freq, dt) {
+  $("tuneNow").textContent = freq === -1 ? "지금 소리: - · 0 Hz" : "지금 소리: " + freq.toFixed(1) + " Hz";
+  const name = TUNE_ORDER[tuneIdx];
+  if (!name) return;   // 다 맞췄으면 저장 기다리기
+
+  const reset = (text, kind) => { tuneHold = 0; tuneSamples = []; setTuneGauge(0); tuneSay(text, kind); };
+
+  if (freq === -1) {
+    tuneHold = Math.max(0, tuneHold - dt * 2);
+    setTuneGauge(tuneHold / TUNE_SECONDS);
+    if (tuneHold === 0) tuneSay(eul(name) + " 길게 불어 보세요");
+    return;
+  }
+  // 처음 기준값에서 너무 멀면 다른 음이에요 (운지 확인)
+  const fromDefault = centsFrom(freq, DEFAULT_HZ[name]);
+  if (Math.abs(fromDefault + 1200) <= 150) return reset("한 옥타브 낮아요! 조금 더 세게 불어 보세요 💨", "wrong");
+  if (Math.abs(fromDefault) > 350) return reset(name + " 운지가 맞는지 확인해 보세요 🤔", "wrong");
+  // 앞에서 맞춘 음보다 분명히 높아야 해요 (앞 음을 계속 부는 것 막기)
+  const before = TUNE_ORDER[tuneIdx - 1];
+  if (before && centsFrom(freq, tuneVals[before]) < 80) return reset(before + "보다 높은 " + eul(name) + " 불어 보세요", "wrong");
+
+  // 높이가 고르게 유지되는지 봐요
+  tuneSamples.push(freq);
+  if (tuneSamples.length > 40) tuneSamples.shift();
+  const mid = median(tuneSamples);
+  if (Math.abs(centsFrom(freq, mid)) > 35) {
+    tuneSamples = [freq];
+    tuneHold = 0;
+  } else {
+    tuneHold += dt;
+  }
+  tuneSay("좋아요! 그대로 쭉~ 🎶", "good");
+  setTuneGauge(tuneHold / TUNE_SECONDS);
+
+  if (tuneHold >= TUNE_SECONDS) {
+    tuneVals[name] = Math.round(median(tuneSamples));
+    tuneIdx++;
+    tuneHold = 0;
+    tuneSamples = [];
+    showTuneNote();
+    if (tuneIdx >= TUNE_ORDER.length) {
+      tuneSay("다 맞췄어요! 저장하면 이 태블릿에서 계속 써요", "good");
+      $("tuneDone").hidden = false;
+    } else {
+      tuneSay("좋아요! 이번엔 " + eul(TUNE_ORDER[tuneIdx]) + " 불어 보세요", "good");
+    }
+  }
+}
+
+// "중을", "무를"처럼 받침에 맞는 조사를 붙여요
+function eul(word) {
+  const code = word.charCodeAt(word.length - 1) - 0xac00;
+  return word + (code >= 0 && code % 28 !== 0 ? "을" : "를");
+}
+
+function median(list) {
+  const sorted = list.slice().sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)];
+}
+
+$("tuneButton").addEventListener("click", startTune);
+$("tuneRetry").addEventListener("click", startTune);
+$("tuneBack").addEventListener("click", () => showVillage());
+$("tuneSave").addEventListener("click", () => {
+  TUNE_ORDER.forEach((name) => (NOTES[name].hz = tuneVals[name]));
+  try { localStorage.setItem(TUNE_KEY, JSON.stringify(tuneVals)); } catch (error) { /* 이번에만 적용 */ }
+  tuned = true;
+  showVillage();
+});
+$("tuneDefault").addEventListener("click", () => {
+  TUNE_ORDER.forEach((name) => (NOTES[name].hz = DEFAULT_HZ[name]));
+  try { localStorage.removeItem(TUNE_KEY); } catch (error) { /* 무시 */ }
+  tuned = false;
+  showVillage();
+});
+
 const isOpen = (n) => UNLOCK_ALL || n === 0 || LEVELS[n].open || saved.stars[n - 1] > 0;
 
 // 다음에 도전할 레벨 (아직 못 깬 첫 레벨, 다 깼으면 별이 모자란 레벨)
@@ -1186,6 +1363,7 @@ function showVillage() {
   nextButton.textContent = "레벨 " + (next + 1) + " 도전! 🔨";
   resetButton.textContent = "기록 지우고 새로 시작";
   delete resetButton.dataset.sure;
+  updateTuneInfo();
 
   village.textContent = "";
   LEVELS.forEach((info, i) => {
@@ -1342,7 +1520,7 @@ function updateHud() {
 
 // 왼쪽 패널에서 화면 하나만 보이게 해요
 function showView(view) {
-  [startView, villageView, playView, clearView].forEach((v) => (v.hidden = v !== view));
+  [startView, villageView, playView, clearView, $("tuneView")].forEach((v) => (v.hidden = v !== view));
 }
 // =====================================================================
 //  매 순간 실행되는 부분
@@ -1369,6 +1547,8 @@ function update(now) {
   // 3. 게임 판정 (게임 중일 때만)
   if (mode === "playing") {
     judge(freq, noteName, dt);
+  } else if (mode === "tune") {
+    tuneTick(freq, dt);
   }
   tickEffects(dt);
 
@@ -2147,6 +2327,8 @@ function isTarget(freq, noteName, target) {
   }
   if (noteName === target) return true;
   if (LOW_OCTAVE_OK && isLowOctave(freq, target)) return true;
+  // 다른 음을 또렷하게(그 음 기준 50센트 안) 부는 중이면 받아 주지 않아요
+  if (noteName !== null && Math.abs(centsFrom(freq, NOTES[noteName].hz)) <= 50) return false;
   return Math.abs(centsFrom(freq, NOTES[target].hz)) <= TARGET_CENTS;
 }
 
