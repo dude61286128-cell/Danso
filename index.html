@@ -192,6 +192,14 @@ h1 {
 .sequence small { font-size: 15px; color: #a08d84; min-height: 1.1em; }
 .sequence .cell.now-cell small { color: #d9486b; font-weight: bold; }
 .sequence.long { gap: 4px 3px; }
+.listen-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+.listen-button {
+  font-family: inherit; font-size: 18px;
+  padding: 8px 16px; border-radius: 999px;
+  border: 3px solid #c9b8f0; background: #f3eeff; color: #6a55b5;
+  cursor: pointer; touch-action: manipulation;
+}
+.listen-button.on { background: #8f7fd1; border-color: #8f7fd1; color: #fff; }
 .tune-info { margin: 6px 0 0; font-size: 15px; color: #a08d84; }
 .tune-info.on { color: #3fb489; }
 .sequence.long span { width: 34px; height: 34px; line-height: 32px; font-size: 17px; }
@@ -662,6 +670,11 @@ h1 {
 
         <!-- 지금 내고 있는 음과 주파수 (작게) -->
         <div id="nowPlaying" class="now-playing">지금 소리: - · 0 Hz</div>
+        <!-- 노래 미션일 때만 보여요: 가락을 먼저 들어 보기 -->
+        <div id="listenRow" class="listen-row" hidden>
+          <button id="listenPart" class="listen-button">🎧 이 부분 듣기</button>
+          <button id="listenAll" class="listen-button">🎶 노래 전체 듣기</button>
+        </div>
         <button id="quitButton" class="text-button">그만하고 마을로</button>
       </div>
 
@@ -1015,6 +1028,10 @@ const FX_AMOUNT = 1;
 //       마이크가 단소 소리로 잘못 듣지 않게, 판정이 멈춘 "성공!", "클리어!", 늑대가 불 때만 나요.
 const SOUND_VOLUME = 0.15;
 
+// [4-3] 노래 미션의 "듣기" 버튼
+const LISTEN_NOTE_SECONDS = 0.55;  // 한 음을 들려주는 길이(초). 천천히 들려주려면 키우세요 (예: 0.8)
+const LISTEN_VOLUME = 0.3;         // 듣기 소리 크기 (0.1 = 작게, 0.5 = 크게)
+
 // [5] 이보다 작은 소리는 무시해요. 옆 친구 소리까지 들리면 키우세요. (예: 0.01, 0.02)
 const MIN_VOLUME = 0.004;
 
@@ -1352,6 +1369,7 @@ function starsHTML(count) {
 //  토끼 마을
 // =====================================================================
 function showVillage() {
+  stopMelody();
   runId++;               // 진행 중이던 축하 장면 예약을 취소
   clearEffects();
   mode = "village";
@@ -1390,6 +1408,7 @@ function showVillage() {
 //  레벨 시작
 // =====================================================================
 function startLevel(n) {
+  stopMelody();
   runId++;
   stopSound();   // 클리어 소리가 남아 있으면 끄고 시작
   clearEffects();
@@ -1423,6 +1442,7 @@ function startLevel(n) {
   setHeroAnimation(null);
 
   village.hidden = true;
+  $("listenRow").hidden = !LEVELS[n].lyrics;   // 노래 미션일 때만 듣기 버튼
   showView(playView);
   updateHud();
   showStage();
@@ -1772,6 +1792,129 @@ function stopSound() {
   if (soundOut) soundOut.disconnect();
   soundOut = null;
 }
+
+// =====================================================================
+//  노래 듣기: 가락을 단소 비슷한 소리로 들려줘요
+//  듣는 동안은 판정을 멈춰요 (마이크가 이 소리를 단소로 착각하지 않게)
+// =====================================================================
+let melodyOut = null;     // 듣기 소리가 나가는 길
+let melodyTimers = [];    // 음마다 칸을 밝히는 예약
+let listenButton = null;  // 지금 재생 중인 버튼
+
+function playMelody(names, lyrics, button) {
+  const wasPlaying = listenButton === button;
+  stopMelody();
+  if (wasPlaying || !audioContext) return;   // 재생 중에 다시 누르면 멈춤
+  listenButton = button;
+  button.classList.add("on");
+  button.dataset.label = button.dataset.label || button.textContent;
+  button.textContent = "⏹ 멈추기";
+  mode = "listen";
+  setHeroAnimation(null);
+  setFeedback("잘 들어 보세요 👂", "");
+  drawSequence(names, lyrics, -1);
+
+  melodyOut = audioContext.createGain();
+  melodyOut.gain.value = LISTEN_VOLUME;
+  melodyOut.connect(audioContext.destination);
+  const t0 = audioContext.currentTime + 0.1;
+  const len = LISTEN_NOTE_SECONDS;
+  names.forEach((name, i) => {
+    const start = t0 + i * len;
+    const hz = NOTES[name].hz;
+    // 맑은 기본음 + 약한 배음, 천천히 커졌다 작아지고, 살짝 떨림(비브라토)
+    const env = audioContext.createGain();
+    env.gain.setValueAtTime(0.0001, start);
+    env.gain.exponentialRampToValueAtTime(1, start + 0.06);
+    env.gain.setValueAtTime(1, start + len * 0.75);
+    env.gain.exponentialRampToValueAtTime(0.0001, start + len * 0.98);
+    env.connect(melodyOut);
+    const vib = audioContext.createOscillator();
+    const vibDepth = audioContext.createGain();
+    vib.frequency.value = 5;
+    vibDepth.gain.value = hz * 0.004;
+    vib.connect(vibDepth);
+    [[1, 1], [2, 0.18], [3, 0.06]].forEach(([mul, level]) => {
+      const osc = audioContext.createOscillator();
+      const g = audioContext.createGain();
+      osc.frequency.value = hz * mul;
+      vibDepth.connect(osc.frequency);
+      g.gain.value = level;
+      osc.connect(g);
+      g.connect(env);
+      osc.start(start);
+      osc.stop(start + len);
+    });
+    vib.start(start);
+    vib.stop(start + len);
+    // 소리에 맞춰 칸 밝히기
+    melodyTimers.push(setTimeout(() => drawSequence(names, lyrics, i), (start - audioContext.currentTime) * 1000));
+  });
+  // 끝나고 조금 쉬었다가(남은 소리가 마이크에 안 잡히게) 다시 불 차례
+  melodyTimers.push(setTimeout(() => {
+    stopMelody();
+    setFeedback("이제 따라 불어 보세요! 🎵", "good");
+  }, (t0 - audioContext.currentTime + names.length * len + 0.4) * 1000));
+}
+
+function stopMelody() {
+  melodyTimers.forEach(clearTimeout);
+  melodyTimers = [];
+  if (melodyOut) melodyOut.disconnect();
+  melodyOut = null;
+  if (listenButton) {
+    listenButton.classList.remove("on");
+    listenButton.textContent = listenButton.dataset.label;
+    listenButton = null;
+  }
+  if (mode === "listen") {
+    // 판정을 처음 상태로 돌려놓고 다시 시작 (불던 문제와 음 순서는 그대로)
+    mode = "playing";
+    holdTime = 0;
+    missTime = 0;
+    wrongTime = 0;
+    wrongShown = false;
+    prevNote = null;
+    recentFreqs = [];
+    showTarget();
+  }
+}
+
+// 듣는 동안 음 칸과 가사를 보여줘요 (playing = 지금 소리 나는 칸)
+function drawSequence(names, lyrics, playing) {
+  sequenceEl.textContent = "";
+  sequenceEl.classList.toggle("long", names.length > 6);
+  names.forEach((name, i) => {
+    const cell = document.createElement("div");
+    cell.className = "cell" + (i === playing ? " now-cell" : "");
+    const chip = document.createElement("span");
+    chip.textContent = name;
+    chip.className = i === playing ? "now" : i < playing ? "done" : "";
+    cell.appendChild(chip);
+    if (lyrics) {
+      const word = document.createElement("small");
+      word.textContent = lyrics[i] || "";
+      cell.appendChild(word);
+    }
+    sequenceEl.appendChild(cell);
+  });
+  if (playing >= 0) {
+    targetNoteEl.textContent = names[playing];
+    targetHanjaEl.textContent = NOTES[names[playing]].hanja;
+  }
+}
+
+$("listenPart").addEventListener("click", (event) => {
+  const song = LEVELS[level];
+  playMelody(missions[stage], song.lyrics && song.lyrics[stage], event.currentTarget);
+});
+$("listenAll").addEventListener("click", (event) => {
+  // 노래 전체 = 이 레벨에서 가장 긴 문제
+  const song = LEVELS[level];
+  let longest = 0;
+  missions.forEach((m, i) => { if (m.length > missions[longest].length) longest = i; });
+  playMelody(missions[longest], song.lyrics && song.lyrics[longest], event.currentTarget);
+});
 
 // 레벨 클리어!
 function gameClear() {
