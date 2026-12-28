@@ -919,6 +919,10 @@ const NOTES = {
 //   180을 넘기면 옆 음을 불어도 통과될 수 있어요.
 const TARGET_CENTS = 140;
 
+// [1-1-1] 음을 쉬지 않고 이어 불 때, 앞 음에서 이만큼(센트) 이상 움직이면 다음 음으로 쳐요.
+//   작을수록 쉬워요(예: 50). 너무 작으면 앞 음이 살짝 흔들려도 통과될 수 있어요.
+const MOVE_CENTS = 70;
+
 // [1-2] 황·태처럼 높은 음을 약하게 불면 한 옥타브 낮은 소리(약 622Hz, 698Hz)가 나요.
 //   false = 통과 안 됨. 대신 "더 세게 불어 보세요" 안내가 나와요. (높은 소리 연습용)
 //   true  = 한 옥타브 낮게 불어도 통과시켜 줘요. (처음 배우는 친구들용)
@@ -2082,11 +2086,16 @@ function isSameSound(freq) {
 // 지금 불어야 할 음으로 인정할지. 조금 빗나가도 받아 줘요.
 function isTarget(freq, noteName, target) {
   if (freq === -1) return false;
-  // 넓게 봐주다 보니, 앞 음을 계속 불어서 다음 음까지 통과되는 일은 막아요
-  if (prevNote !== null && prevNote !== target && isSameSound(freq)) return false;
+  // 앞 음을 쉬지 않고 이어 불 때: 앞 음을 계속 불어서 다음 음까지 통과되는 일은 막아요.
+  // 대신 앞 음에서 목표 음 쪽으로 MOVE_CENTS 이상 움직였으면, 목표 음에 딱 맞지 않아도 받아 줘요.
+  // (예: 황 다음 태를 살짝 낮게 불어도, 황보다 분명히 높아졌으면 통과)
+  if (prevNote !== null && prevNote !== target) {
+    const up = NOTES[target].hz > NOTES[prevNote].hz ? 1 : -1;  // 목표 음이 더 높으면 위쪽으로
+    if (centsFrom(freq, prevFreq) * up < MOVE_CENTS) return false;
+  }
   if (noteName === target) return true;
   if (LOW_OCTAVE_OK && isLowOctave(freq, target)) return true;
-  return noteName !== prevNote && Math.abs(centsFrom(freq, NOTES[target].hz)) <= TARGET_CENTS;
+  return Math.abs(centsFrom(freq, NOTES[target].hz)) <= TARGET_CENTS;
 }
 
 // 최근 5개 값의 '가운데 값'을 써서, 순간적으로 튀는 값을 걸러요
